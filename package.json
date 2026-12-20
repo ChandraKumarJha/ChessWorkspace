@@ -1,0 +1,24 @@
+{
+  "name": "express",
+  "version": "1.0.0",
+  "description": "express",
+  "homepage": "https://github.com/ChandraKumarJha/ChessWorkspace#readme",
+  "bugs": {
+    "url": "https://github.com/ChandraKumarJha/ChessWorkspace/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ChandraKumarJha/ChessWorkspace.git"
+  },
+  "license": "ISC",
+  "author": "Chandra",
+  "type": "commonjs",
+  "main": "server.js",
+  "scripts": {
+    "dev": "nodemon app.js"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "nodemon": "^3.1.14"
+  }
+}
