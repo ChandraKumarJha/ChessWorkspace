@@ -1,8 +1,9 @@
 export class Piece{
-    constructor(color) {
+    constructor(color, id) {
         this.Color = color;
         this.HasMoved = false;
         this.isCaptured = false;
+        this.position = id;
     }
     AddImageToSquare(square) {
         const image = document.createElement('img');
