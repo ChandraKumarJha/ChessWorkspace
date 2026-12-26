@@ -3,17 +3,3 @@
     padding: 0;
     box-sizing: border-box;
 }
-
-body {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
-
-#container {
-    display: grid;
-    grid-column: 8;
-    grid-row: 8;
-    gap: 0px;
-    border: 2px solid black;
-}
