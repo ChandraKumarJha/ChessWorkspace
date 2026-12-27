@@ -45,14 +45,13 @@ export function HandleEvents(root) {
                     if (square.Piece.Color === "White") {
                         // handling event for white pawn
                         if (square.Piece.Name === "Pawn") {
-                            if (global_piece_highlighted === square) {
+                            if (global_piece_highlighted === event.target.parentElement) {
                                 clearHighlights(global_piece_highlighted);
                                 global_piece_highlighted = null;
                                 return;
                             }
                             if (global_piece_highlighted !== null) {
                                 clearHighlights(global_piece_highlighted);
-                                global_piece_highlighted = null;
                             }
                             global_piece_highlighted = event.target.parentElement;
                             pawns.forEach(pawn => {
@@ -65,6 +64,12 @@ export function HandleEvents(root) {
                     // handling events for black pieces
                     if (square.Piece.Color === "Black") {
                         
+                        if (global_piece_highlighted !== null) {
+                            if (global_piece_highlighted.firstChild.src.includes("white")) {
+                                clearHighlights(global_piece_highlighted);
+                                global_piece_highlighted = null;
+                            }
+                        }
                     }
                 }
                 else {
