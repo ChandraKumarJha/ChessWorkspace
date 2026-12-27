@@ -28,6 +28,7 @@ export class Board {
                 const colString = String.fromCharCode(col);
                 const square = document.createElement('div');
                 square.classList.add("square");
+                square.draggable = true;
                 if ((r % 2 == 0 || c % 2) && (r % 2 || c % 2 == 0)) {
                     square.style.backgroundColor = "#B58863";
                     tile.Color = "Black";
@@ -38,6 +39,7 @@ export class Board {
                 square.id = `${colString}${r}`;
                 tile.Id = `${colString}${r}`;
                 tile.Piece = null;
+                tile.isAttacked = false;
                 element.append(square);
                 DataRow.push(tile);
                 DOMRow.push(square);

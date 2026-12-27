@@ -8,10 +8,6 @@ export class Pawn extends Piece {
         this.value = 1;
     }
     ShowHighlight(board) {
-        console.log(
-            `${this.position[0]}${Number(this.position[1]) + 1}`, 
-            `${this.position[0]}${Number(this.position[1]) + 2}`
-        );
         const parentElements = [
             document.getElementById(`${this.position[0]}${Number(this.position[1]) + 1}`),
             document.getElementById(`${this.position[0]}${Number(this.position[1]) + 2}`)
@@ -21,13 +17,53 @@ export class Pawn extends Piece {
             highlightSpan.classList.add("highlight");
             el.appendChild(highlightSpan);
         });
-        document.getElementById(`${this.position}`).firstChild.style.backgroundColor = "rgba(255, 204, 50, 0.55)";
-    }
-    MoveTwo() {
+        const imageToHighlight = document.getElementById(`${this.position}`).firstChild;
 
+        const text = imageToHighlight.parentElement.id;
+        const keywords = ["a", "c", "e", "g"];
+        const hasMatch = keywords.some(item => text.includes(item));
+        if (hasMatch) {
+            if (Number(document.getElementById(`${this.position}`).id[1]) % 2 === 0) {
+                imageToHighlight.style.backgroundColor = "#F6EA71";
+            }
+            else {
+                imageToHighlight.style.backgroundColor = "#DCC34A";
+            }
+        }
+        else {
+            if (Number(document.getElementById(`${this.position}`).id[1]) % 2 !== 0) {
+                imageToHighlight.style.backgroundColor = "#F6EA71";
+            }
+            else {
+                imageToHighlight.style.backgroundColor = "#DCC34A";
+            }
+        }
     }
-    MoveOne() {
+    clearHighlights(square) {
+        document.querySelectorAll(".highlight").forEach(el => {
+            el.classList.remove("highlight");
+        });
+        square.firstChild.style.backgroundColor = "transparent";
+    }
+    Move(from , to, board) {
+        // changing data in the board object
+        const FromRow = Number(8 - from.id[1]);
+        const FromCol = from.id[0].charCodeAt(0) - 97;
+        board.BoardInfo[FromRow][FromCol].Id = to.id;
+        board.BoardInfo[FromRow][FromCol].Piece.position = to.id;
+        board.DOMInfo[FromRow][FromCol] = to;
+        
+        const ToRow = Number(8 - to.id[1]);
+        const ToCol = to.id[0].charCodeAt(0) - 97;
+        board.BoardInfo[ToRow-1][ToCol-1].isAttacked = true;
+        board.BoardInfo[ToRow-1][ToCol+1].isAttacked = true;
+        console.log(board.BoardInfo[ToRow][ToCol]);
+        
 
+        // reflecting changes in the frontend / rendering the piece
+        this.clearHighlights(from);
+        to.innerHTML = from.innerHTML;
+        from.innerHTML = "";
     }
     CapturePiece() {
 
