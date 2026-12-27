@@ -10,6 +10,7 @@ export class Piece{
         image.src = this.ImageURL;
         image.style.height = '100%';
         image.style.width = '100%';
+        image.classList.add("piece");
         square.appendChild(image);
     }
 };

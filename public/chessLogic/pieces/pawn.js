@@ -10,37 +10,41 @@ export class Pawn extends Piece {
     }
     ShowHighlight() {
         if (this.isHighlighted) return;
-        console.log("Showing highlight");
-        
-    
-        const parentElements = [
-            document.getElementById(`${this.position[0]}${Number(this.position[1]) + 1}`),
-            document.getElementById(`${this.position[0]}${Number(this.position[1]) + 2}`)
-        ];
-        parentElements.forEach(el => {
-            const highlightSpan = document.createElement("span");
-            highlightSpan.classList.add("highlight");
-            el.appendChild(highlightSpan);
-        });
-        const imageToHighlight = document.getElementById(`${this.position}`).firstChild;
 
-        const text = imageToHighlight.parentElement.id;
-        const keywords = ["a", "c", "e", "g"];
-        const hasMatch = keywords.some(item => text.includes(item));
-        if (hasMatch) {
-            if (Number(document.getElementById(`${this.position}`).id[1]) % 2 === 0) {
-                imageToHighlight.classList.add("highlight-background-w");
+        if (!this.HasMoved) {
+            const parentElements = [
+                document.getElementById(`${this.position[0]}${Number(this.position[1]) + 1}`),
+                document.getElementById(`${this.position[0]}${Number(this.position[1]) + 2}`)
+            ];
+            parentElements.forEach(el => {
+                const highlightSpan = document.createElement("span");
+                highlightSpan.classList.add("highlight");
+                el.appendChild(highlightSpan);
+            });
+            const SquareToHighlight = document.getElementById(`${this.position}`);
+
+            const text = SquareToHighlight.id;
+            const keywords = ["a", "c", "e", "g"];
+            const hasMatch = keywords.some(item => text.includes(item));
+            if (hasMatch) {
+                if (Number(document.getElementById(`${this.position}`).id[1]) % 2 === 0) {
+                    SquareToHighlight.classList.add("highlight-background-w");
+                    SquareToHighlight.style.setProperty('background-color', '#F6EA71', 'important');
+                }
+                else {
+                    SquareToHighlight.classList.add("highlight-background-b");
+                    SquareToHighlight.style.setProperty('background-color', '#DCC34A', 'important');
+                }
             }
             else {
-                imageToHighlight.classList.add("highlight-background-b");
-            }
-        }
-        else {
-            if (Number(document.getElementById(`${this.position}`).id[1]) % 2 !== 0) {
-                imageToHighlight.classList.add("highlight-background-w");
-            }
-            else {
-                imageToHighlight.classList.add("highlight-background-b");
+                if (Number(document.getElementById(`${this.position}`).id[1]) % 2 !== 0) {
+                    SquareToHighlight.classList.add("highlight-background-w");
+                    SquareToHighlight.style.setProperty('background-color', '#F6EA71', 'important');
+                }
+                else {
+                    SquareToHighlight.classList.add("highlight-background-b");
+                    SquareToHighlight.style.setProperty('background-color', '#DCC34A', 'important');
+                }
             }
         }
         this.isHighlighted = true;

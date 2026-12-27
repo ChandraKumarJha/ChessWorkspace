@@ -12,7 +12,6 @@ CreateBoard(root);
 HandleEvents(root);
 
 console.log(PieceArray);
-console.log(global_piece_selected);
 
 // // for accesing global_piece_selected in Browser use ->
 // const global_piece_selected = await import('./chessLogic/main.js');

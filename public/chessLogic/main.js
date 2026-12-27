@@ -20,16 +20,23 @@ function clearHighlights(square) {
         el.remove();
     });
     document.querySelectorAll(".highlight-background-b").forEach(el => {
+        el.style.setProperty('background-color', '#B58863', 'important');
         el.classList.remove("highlight-background-b");
     });
     document.querySelectorAll(".highlight-background-w").forEach(el => {
+        el.style.setProperty('background-color', '#F0D9B5', 'important');
         el.classList.remove("highlight-background-w");
     });
-    pawns.forEach(pawn => {
-        if (pawn.position === square.id) {
-            pawn.isHighlighted = false;
-        }
+    document.querySelectorAll('.square.drag-over').forEach((sq) => {
+        sq.classList.remove('drag-over');
     });
+    if (square) {
+        pawns.forEach(pawn => {
+            if (pawn.position === square.id) {
+                pawn.isHighlighted = false;
+            }
+        });
+    }
 }
 
 export function CreateBoard(root) {
@@ -58,8 +65,9 @@ function HandleClick(event, board) {
         });
         global_piece_selected = null;
         global_piece_selected_object = null;
-        return;
+        clearHighlights(global_piece_selected);
     }
+    return;
     global_board.BoardInfo.forEach(el => {
         el.forEach(square => {
             if (event.target.parentElement.id === square.Id){
@@ -123,74 +131,168 @@ function HandleClick(event, board) {
     }
 }
 
+function getSquareUnderPointer(clientX, clientY) {
+    const el = document.elementFromPoint(clientX, clientY);
+    return el ? el.closest('.square') : null;
+}
+
 export function HandleEvents(root) {
+    let dragState = null;
     // setting up the main events in the board
     const board = document.getElementsByClassName("board")[0];
-    board.addEventListener('click', HandleClick);
+    board.addEventListener("click", HandleClick);
     console.log(global_board);
-    board.addEventListener('dragstart', (event) => {
-        const square = event.target.closest('.square');
-        global_piece_selected = square;
+    // board.addEventListener('dragstart', (event) => {
+    //     const square = event.target.closest('.square');
+    //     global_piece_selected = square;
+        // pawns.forEach(pawn => {
+        //     if (pawn.position === square.id) {
+        //         pawn.ShowHighlight();
+        //     }
+        // });
+    //     event.dataTransfer.setData("text/plain", square.id);
+    // });
+    // board.addEventListener("dragover", (event) => {
+    //     const targetSquare = event.target.closest(".square");
+    //     if (targetSquare) {
+    //         event.preventDefault();
+    //     }
+    // });
+    // board.addEventListener("drop", (event) => {
+    //     event.preventDefault();
+
+    //     const targetSquare = event.target.closest(".square");
+    //     if (!targetSquare) return;
+    //     // Fetch the ID using the exact same format string
+    //     const draggedId = event.dataTransfer.getData("text/plain");
+    //     const draggedElement = document.getElementById(draggedId);
+
+    //     targetSquare.classList.remove("highlight-drag");
+    //     if (targetSquare === draggedElement) {
+    //         global_piece_selected = null;
+    //         global_piece_selected_object = null;
+    //         return;
+    //     }
+    //     console.log(targetSquare, draggedElement);
+
+        // pawns.forEach(pawn => {
+        //     if (pawn.position === global_piece_selected.id) {
+        //         if (
+        //             [1, 2].includes(Number(targetSquare.id[1]) - Number(draggedElement.id[1])) && 
+        //             targetSquare.id[0] === draggedElement.id[0]
+        //         ) {
+        //             pawn.Move(draggedElement, targetSquare, global_board);
+        //             pawn.HasMoved = true;
+        //             pawn.position = targetSquare.id;
+        //         }
+        //     }
+        // });
+    //     global_piece_selected = null;
+    //     global_piece_selected_object = null;
+    // });
+    // board.addEventListener("dragenter", (event) => {
+    //     event.preventDefault();
+    //     const targetSquare = event.target.closest(".square");
+    //     targetSquare.classList.add("highlight-drag");
+    //     // targetSquare.style.backgroundColor = "rgba(255, 255, 75, 0.45)";
+    // });
+    // board.addEventListener("dragleave", (event) => {
+    //     // Only remove highlight if leaving the square itself, not moving over a child piece
+    //     const targetSquare = event.target.closest(".square");
+    //     console.log(event.relatedTarget);
+        
+    //     if (!targetSquare.contains(event.relatedTarget)) {
+    //         targetSquare.classList.remove("highlight-drag");
+    //     }
+    // });
+    board.addEventListener("pointerdown", (e) => {
+        const piece = e.target.closest('.piece');
+        const originSquare = piece?.closest('.square');
+
+        if (!piece || !originSquare) return;
+
+        e.preventDefault();
+        piece.setPointerCapture(e.pointerId);
+
+        const rect = piece.getBoundingClientRect();
+        dragState = {
+            piece,
+            originSquare,
+            pointerId: e.pointerId,
+            size: rect.width,
+            hoverSquare: null,
+        };
+        global_piece_selected = originSquare;
         pawns.forEach(pawn => {
-            if (pawn.position === square.id) {
+            if (pawn.position === originSquare.id) {
                 pawn.ShowHighlight();
             }
         });
-        event.dataTransfer.setData("text/plain", square.id);
+
+        piece.classList.add('dragging');
+        piece.style.width = `${rect.width}px`;
+        piece.style.height = `${rect.height}px`;
+        piece.style.left = `${e.clientX}px`;
+        piece.style.top = `${e.clientY}px`;
     });
-    board.addEventListener("dragover", (event) => {
-        const targetSquare = event.target.closest(".square");
-        if (targetSquare) {
-            event.preventDefault();
+    board.addEventListener("pointermove", (e) => {
+        if (!dragState || e.pointerId !== dragState.pointerId) return;
+
+        dragState.piece.style.left = `${e.clientX}px`;
+        dragState.piece.style.top = `${e.clientY}px`;
+        const targetSquare = getSquareUnderPointer(e.clientX, e.clientY);
+        if (targetSquare !== dragState.hoverSquare) {
+            clearHighlights(global_piece_selected);
+            dragState.hoverSquare = targetSquare;
+            if (targetSquare) targetSquare.classList.add('drag-over');
         }
-    });
-    board.addEventListener("drop", (event) => {
-        event.preventDefault();
-
-        const targetSquare = event.target.closest(".square");
-        if (!targetSquare) return;
-        // Fetch the ID using the exact same format string
-        const draggedId = event.dataTransfer.getData("text/plain");
-        const draggedElement = document.getElementById(draggedId);
-
-        targetSquare.classList.remove("highlight-drag");
-        if (targetSquare === draggedElement) {
-            global_piece_selected = null;
-            global_piece_selected_object = null;
-            return;
-        }
-        console.log(targetSquare, draggedElement);
-
         pawns.forEach(pawn => {
-            if (pawn.position === global_piece_selected.id) {
-                if (
-                    [1, 2].includes(Number(targetSquare.id[1]) - Number(draggedElement.id[1])) && 
-                    targetSquare.id[0] === draggedElement.id[0]
-                ) {
-                    pawn.Move(draggedElement, targetSquare, global_board);
-                    pawn.HasMoved = true;
-                    pawn.position = targetSquare.id;
-                }
+            if (pawn.position === dragState.originSquare.id) {
+                pawn.ShowHighlight();
             }
         });
-        global_piece_selected = null;
-        global_piece_selected_object = null;
     });
-    board.addEventListener("dragenter", (event) => {
-        event.preventDefault();
-        const targetSquare = event.target.closest(".square");
-        targetSquare.classList.add("highlight-drag");
-        targetSquare.style.backgroundColor = "rgba(255, 255, 75, 0.45)";
-    });
-    board.addEventListener("dragleave", (event) => {
-        // Only remove highlight if leaving the square itself, not moving over a child piece
-        const targetSquare = event.target.closest(".square");
-        console.log(event.relatedTarget);
-        
-        if (!targetSquare.contains(event.relatedTarget)) {
-            targetSquare.classList.remove("highlight-drag");
+    let hasClickedAgain = false;
+    function finishDrag(e) {
+        if (!dragState || e.pointerId !== dragState.pointerId) return;
+        let isPieceMoved = false;
+        const { piece, originSquare, hoverSquare } = dragState;
+        hasClickedAgain = e.target.closest('.square') === global_piece_selected;
+        clearHighlights(global_piece_selected);
+
+        piece.classList.remove('dragging');
+        piece.style.width = '';
+        piece.style.height = '';
+        piece.style.left = '';
+        piece.style.top = '';
+        if (hoverSquare) {
+            pawns.forEach(pawn => {
+                if (pawn.position === global_piece_selected.id) {
+                    if (
+                        [1, 2].includes(Number(hoverSquare.id[1]) - Number(originSquare.id[1])) && 
+                        hoverSquare.id[0] === originSquare.id[0]
+                    ) {
+                        pawn.Move(originSquare, hoverSquare, global_board);
+                        pawn.HasMoved = true;
+                        pawn.position = hoverSquare.id;
+                        isPieceMoved = true;
+                    }
+                }
+            });
+            hasClickedAgain = false;
         }
-    });
+        if (!isPieceMoved && hasClickedAgain) {
+            pawns.forEach(pawn => {
+                if (pawn.position === dragState.originSquare.id) {
+                    pawn.ShowHighlight();
+                }
+            });
+        }
+        
+        dragState = null;
+    }
+    board.addEventListener('pointerup', finishDrag);
+    board.addEventListener('pointercancel', finishDrag);
 }
 
 const PieceArray = [pawns, knights, bishops, rooks, queens, kings];
