@@ -63,3 +63,15 @@
   justify-content: center;
   align-items: center;
 }
+
+.highlight-background-b {
+  background-color: #DCC34A;
+}
+
+.highlight-background-w {
+  background-color: #F6EA71;
+}
+
+.highlight-drag {
+  background-color: rgba(255, 255, 51, 0.45);
+}

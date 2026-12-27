@@ -6,8 +6,13 @@ export class Pawn extends Piece {
         this.Type = "Pawn";
         this.ImageURL = `/assets/pieces/${this.Color.toLowerCase()}/pawn.png`;
         this.value = 1;
+        this.isHighlighted = false;
     }
-    ShowHighlight(board) {
+    ShowHighlight() {
+        if (this.isHighlighted) return;
+        console.log("Showing highlight");
+        
+    
         const parentElements = [
             document.getElementById(`${this.position[0]}${Number(this.position[1]) + 1}`),
             document.getElementById(`${this.position[0]}${Number(this.position[1]) + 2}`)
@@ -24,20 +29,21 @@ export class Pawn extends Piece {
         const hasMatch = keywords.some(item => text.includes(item));
         if (hasMatch) {
             if (Number(document.getElementById(`${this.position}`).id[1]) % 2 === 0) {
-                imageToHighlight.style.backgroundColor = "#F6EA71";
+                imageToHighlight.classList.add("highlight-background-w");
             }
             else {
-                imageToHighlight.style.backgroundColor = "#DCC34A";
+                imageToHighlight.classList.add("highlight-background-b");
             }
         }
         else {
             if (Number(document.getElementById(`${this.position}`).id[1]) % 2 !== 0) {
-                imageToHighlight.style.backgroundColor = "#F6EA71";
+                imageToHighlight.classList.add("highlight-background-w");
             }
             else {
-                imageToHighlight.style.backgroundColor = "#DCC34A";
+                imageToHighlight.classList.add("highlight-background-b");
             }
         }
+        this.isHighlighted = true;
     }
     clearHighlights(square) {
         document.querySelectorAll(".highlight").forEach(el => {
@@ -49,16 +55,16 @@ export class Pawn extends Piece {
         // changing data in the board object
         const FromRow = Number(8 - from.id[1]);
         const FromCol = from.id[0].charCodeAt(0) - 97;
-        board.BoardInfo[FromRow][FromCol].Id = to.id;
-        board.BoardInfo[FromRow][FromCol].Piece.position = to.id;
-        board.DOMInfo[FromRow][FromCol] = to;
-        
         const ToRow = Number(8 - to.id[1]);
         const ToCol = to.id[0].charCodeAt(0) - 97;
+
+        board.BoardInfo[FromRow][FromCol].Piece.position = to.id;
         board.BoardInfo[ToRow-1][ToCol-1].isAttacked = true;
         board.BoardInfo[ToRow-1][ToCol+1].isAttacked = true;
-        console.log(board.BoardInfo[ToRow][ToCol]);
+        board.BoardInfo[ToRow][ToCol].Piece = board.BoardInfo[FromRow][FromCol].Piece;
+        board.BoardInfo[FromRow][FromCol].Piece = null;
         
+        board.DOMInfo[FromRow][FromCol] = to;
 
         // reflecting changes in the frontend / rendering the piece
         this.clearHighlights(from);
