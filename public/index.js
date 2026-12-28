@@ -9,7 +9,7 @@ import {
 
 const root = document.getElementById('root');
 CreateBoard(root);
-HandleEvents(root);
+HandleEvents();
 
 console.log(PieceArray);
 
