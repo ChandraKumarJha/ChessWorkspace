@@ -39,7 +39,8 @@ export class Board {
                 square.id = `${colString}${r}`;
                 tile.Id = `${colString}${r}`;
                 tile.Piece = null;
-                tile.isAttacked = false;
+                tile.isAttackedByWhite = false;
+                tile.isAttackedByBlack = false;
                 element.append(square);
                 DataRow.push(tile);
                 DOMRow.push(square);

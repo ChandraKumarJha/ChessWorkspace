@@ -33,6 +33,7 @@ function clearHighlights() {
     });
     clearDragOver();
     pawns.forEach(pawn => pawn.isHighlighted = false);
+    knights.forEach(knight => knight.isHighlighted = false);
 }
 
 function clearDragOver() {
@@ -56,13 +57,15 @@ function getSquareUnderPointer(clientX, clientY) {
     return el ? el.closest('.square') : null;
 }
 
-const pawnAt = square => pawns.find(p => p.position === square.id);
+const pieceAt = square =>   pawns.find(p => p.position === square.id) || 
+                            knights.find(kn => kn.position === square.id) ||
+                            bishops.find(b => b.position === square.id);
 const isTarget = square => !!square?.querySelector('.highlight') || !!square?.querySelector('.highlight-capture');
 
 function select(square) {
     clearHighlights();
     global_piece_selected = square;
-    pawnAt(square)?.ShowHighlight();
+    pieceAt(square)?.ShowHighlight();
 }
 
 function deselect() {
@@ -72,13 +75,14 @@ function deselect() {
 }
 
 function movePiece(from, to) {
-    const pawn = pawnAt(from);
+    const piece = pieceAt(from);
     deselect();
-    if (!pawn) return;
-    pawn.HasMoved = true;
-    pawn.position = to.id;
-    pawn.previousPosition = from.id;
-    pawn.Move(from, to, global_board);
+    if (!piece) return;
+    console.log("Moving piece", piece);
+    piece.HasMoved = true;
+    piece.position = to.id;
+    piece.previousPosition = from.id;
+    piece.Move(from, to, global_board);
 }
 
 export function HandleEvents() {

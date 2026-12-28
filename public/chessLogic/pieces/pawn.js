@@ -37,7 +37,7 @@ export class Pawn extends Piece {
                                 });
                             }
                             captureIds.forEach(element => {
-                                this.checkIfPieceExist(element);
+                                this.checkIfPieceExistAndHighlight(element);
                             });
                         }
                     }
@@ -78,12 +78,56 @@ export class Pawn extends Piece {
                     highlightSpan.classList.add("highlight");
                     el.appendChild(highlightSpan);
                 });
-
             }
-            this.HighlightSquareElement();
         }
         else {
             if (Number(this.position[1]) === 2) this.HasMoved = true;
+
+            // giving the pawn capturing logic
+            global_board.BoardInfo.forEach((row, rowIdx) => {
+                row.forEach((square, squareIdx) => {
+                    if (square.Id === this.position) {
+                        if (rowIdx < 8 && squareIdx < 8) {
+                            const captureIds = [];
+                            if (global_board.BoardInfo[rowIdx + 1][squareIdx - 1]) {
+                                captureIds.push({
+                                    Id: global_board.BoardInfo[rowIdx + 1][squareIdx - 1].Id,
+                                    Row: rowIdx + 1,
+                                    Col: squareIdx - 1
+                                });
+                            }
+                            if (global_board.BoardInfo[rowIdx + 1][squareIdx + 1]) {
+                                captureIds.push({
+                                    Id: global_board.BoardInfo[rowIdx + 1][squareIdx + 1].Id,
+                                    Row: rowIdx + 1,
+                                    Col: squareIdx + 1
+                                });
+                            }
+                            captureIds.forEach(element => {
+                                this.checkIfPieceExistAndHighlight(element);
+                            });
+                        }
+                    }
+                });
+            });
+
+            // if forward square contains another element, disabling the pawn forward movement
+            for (let rowIdx = 0; rowIdx < global_board.BoardInfo.length; rowIdx++) {
+                const row = global_board.BoardInfo[rowIdx];
+
+                for (let squareIdx = 0; squareIdx < row.length; squareIdx++) {
+                    const square = row[squareIdx];
+                
+                    if (square.Id === this.position) {
+                        if (rowIdx === 0) return;
+                        const targetSquare = global_board.BoardInfo[rowIdx + 1][squareIdx];
+                        if (targetSquare.Piece) {
+                            this.HighlightSquareElement();
+                            return; 
+                        }
+                    }
+                }
+            }
 
             if (this.HasMoved) {
                 const parentElement = document.getElementById(`${this.position[0]}${Number(this.position[1]) - 1}`);
@@ -103,8 +147,8 @@ export class Pawn extends Piece {
                 });
 
             }
-            this.HighlightSquareElement();
         }
+        this.HighlightSquareElement();
         this.isHighlighted = true;
     }
     clearHighlights(square) {
@@ -131,7 +175,6 @@ export class Pawn extends Piece {
         to.innerHTML = from.innerHTML;
         from.innerHTML = "";
         this.clearPreviousAttacks(global_board.BoardInfo, this.previousPosition);
-        console.log(this.previousPosition);
 
         if (to.querySelector("img")) {
             // changing data in the board object
@@ -146,7 +189,6 @@ export class Pawn extends Piece {
                         pawn.isCaptured = true;
                         pawn.position = null;
                         pawn.isHighlighted = null;
-                        console.log(pawn, this.Color);
                         this.ChangePoints(this.Color.toLowerCase());
                     }
                 });
@@ -158,22 +200,30 @@ export class Pawn extends Piece {
         const ToRow = Number(8 - to.id[1]);
         const ToCol = to.id[0].charCodeAt(0) - 97;
 
-        board.BoardInfo[FromRow][FromCol].Piece.position = to.id;
-        if (board.BoardInfo[ToRow-1][ToCol-1]) {
-            board.BoardInfo[ToRow-1][ToCol-1].isAttacked = true;
+        if (this.Color === "White") {
+            board.BoardInfo[FromRow][FromCol].Piece.position = to.id;
+            if (board.BoardInfo[ToRow-1][ToCol-1]) {
+                board.BoardInfo[ToRow-1][ToCol-1].isAttackedByWhite = true;
+            }
+            if (board.BoardInfo[ToRow-1][ToCol+1]) {
+                board.BoardInfo[ToRow-1][ToCol+1].isAttackedByWhite = true;
+            }
         }
-        if (board.BoardInfo[ToRow-1][ToCol+1]) {
-            board.BoardInfo[ToRow-1][ToCol+1].isAttacked = true;
+        else {
+            board.BoardInfo[FromRow][FromCol].Piece.position = to.id;
+            if (board.BoardInfo[ToRow+1][ToCol-1]) {
+                board.BoardInfo[ToRow+1][ToCol-1].isAttackedByBlack = true;
+            }
+            if (board.BoardInfo[ToRow+1][ToCol+1]) {
+                board.BoardInfo[ToRow+1][ToCol+1].isAttackedByBlack = true;
+            }
         }
         board.BoardInfo[ToRow][ToCol].Piece = board.BoardInfo[FromRow][FromCol].Piece;
         board.BoardInfo[FromRow][FromCol].Piece = null;
         
         board.DOMInfo[FromRow][FromCol] = to;
     }
-    CapturePiece() {
-
-    }
-    checkIfPieceExist(el) {
+    checkIfPieceExistAndHighlight(el) {
         let pieceHighlighted = false;
         global_board.DOMInfo.forEach(row => {
             row.forEach(square => {
@@ -191,37 +241,14 @@ export class Pawn extends Piece {
             });
         });
     }
-    HighlightSquareElement() {
-        const SquareToHighlight = document.getElementById(`${this.position}`);
-
-        const text = SquareToHighlight.id;
-        const keywords = ["a", "c", "e", "g"];
-        const hasMatch = keywords.some(item => text.includes(item));
-        if (hasMatch) {
-            if (Number(document.getElementById(`${this.position}`).id[1]) % 2 === 0) {
-                SquareToHighlight.classList.add("highlight-background-w");
-                SquareToHighlight.style.setProperty('background-color', '#F6EA71', 'important');
-            }
-            else {
-                SquareToHighlight.classList.add("highlight-background-b");
-                SquareToHighlight.style.setProperty('background-color', '#DCC34A', 'important');
-            }
-        }
-        else {
-            if (Number(document.getElementById(`${this.position}`).id[1]) % 2 !== 0) {
-                SquareToHighlight.classList.add("highlight-background-w");
-                SquareToHighlight.style.setProperty('background-color', '#F6EA71', 'important');
-            }
-            else {
-                SquareToHighlight.classList.add("highlight-background-b");
-                SquareToHighlight.style.setProperty('background-color', '#DCC34A', 'important');
-            }
-        }
-    }
     clearPreviousAttacks(boardArray, previous_pos) {
         const r = Number(8 - previous_pos[1]);
         const c = previous_pos[0].charCodeAt(0) - 97;
-        boardArray[r - 1][c + 1].isAttacked = false;
-        boardArray[r - 1][c - 1].isAttacked = false;
+        if (boardArray[r - 1][c + 1]) {
+            boardArray[r - 1][c + 1].isAttacked = false;
+        }
+        if (boardArray[r - 1][c - 1]) {
+            boardArray[r - 1][c - 1].isAttacked = false;
+        }
     }
 };

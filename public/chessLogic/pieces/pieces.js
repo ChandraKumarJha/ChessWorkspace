@@ -28,4 +28,34 @@ export class Piece{
         whitePointsEl.innerText = White.points;
         blackPointsEl.innerText = Black.points;
     }
+    HighlightSquareElement() {
+        const SquareToHighlight = document.getElementById(`${this.position}`);
+
+        const text = SquareToHighlight.id;
+        const keywords = ["a", "c", "e", "g"];
+        const hasMatch = keywords.some(item => text.includes(item));
+        if (hasMatch) {
+            if (Number(document.getElementById(`${this.position}`).id[1]) % 2 === 0) {
+                SquareToHighlight.classList.add("highlight-background-w");
+                SquareToHighlight.style.setProperty('background-color', '#F6EA71', 'important');
+            }
+            else {
+                SquareToHighlight.classList.add("highlight-background-b");
+                SquareToHighlight.style.setProperty('background-color', '#DCC34A', 'important');
+            }
+        }
+        else {
+            if (Number(document.getElementById(`${this.position}`).id[1]) % 2 !== 0) {
+                SquareToHighlight.classList.add("highlight-background-w");
+                SquareToHighlight.style.setProperty('background-color', '#F6EA71', 'important');
+            }
+            else {
+                SquareToHighlight.classList.add("highlight-background-b");
+                SquareToHighlight.style.setProperty('background-color', '#DCC34A', 'important');
+            }
+        }
+    }
+    ConvertRowColIntoId(row, col) {
+        return `${String.fromCharCode(col + 97)}${8 - row}`;
+    }
 };
