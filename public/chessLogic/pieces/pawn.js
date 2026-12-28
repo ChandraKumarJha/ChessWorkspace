@@ -1,4 +1,6 @@
 import { Piece } from "./pieces.js";
+import { global_board } from "../main.js";
+import { pawns } from "../board.js";
 
 export class Pawn extends Piece {
     constructor(color, id) {
@@ -10,28 +12,186 @@ export class Pawn extends Piece {
     }
     ShowHighlight() {
         if (this.isHighlighted) return;
+        
+        if (this.Color === "White") {
+            if (Number(this.position[1]) === 7) this.HasMoved = true;
 
-        if (Number(this.position[1]) === 7) this.HasMoved = true;
+            // giving the pawn capturing logic
+            global_board.BoardInfo.forEach((row, rowIdx) => {
+                row.forEach((square, squareIdx) => {
+                    if (square.Id === this.position) {
+                        if (rowIdx < 8 && squareIdx < 8) {
+                            const captureIds = [];
+                            if (global_board.BoardInfo[rowIdx - 1][squareIdx - 1]) {
+                                captureIds.push({
+                                    Id: global_board.BoardInfo[rowIdx - 1][squareIdx - 1].Id,
+                                    Row: rowIdx - 1,
+                                    Col: squareIdx - 1
+                                });
+                            }
+                            if (global_board.BoardInfo[rowIdx - 1][squareIdx + 1]) {
+                                captureIds.push({
+                                    Id: global_board.BoardInfo[rowIdx - 1][squareIdx + 1].Id,
+                                    Row: rowIdx - 1,
+                                    Col: squareIdx + 1
+                                });
+                            }
+                            captureIds.forEach(element => {
+                                this.checkIfPieceExist(element);
+                            });
+                        }
+                    }
+                });
+            });
 
-        if (this.HasMoved) {
-            const parentElement = document.getElementById(`${this.position[0]}${Number(this.position[1]) + 1}`);
-            const highlightSpan = document.createElement("span");
-            highlightSpan.classList.add("highlight");
-            parentElement.appendChild(highlightSpan);
-        }
-        else if (!this.HasMoved) {
-            console.log(this, " has not moved yet.");
-            const parentElements = [
-                document.getElementById(`${this.position[0]}${Number(this.position[1]) + 1}`),
-                document.getElementById(`${this.position[0]}${Number(this.position[1]) + 2}`)
-            ];
-            parentElements.forEach(el => {
+            // if forward square contains another element, disabling the pawn forward movement
+            for (let rowIdx = 0; rowIdx < global_board.BoardInfo.length; rowIdx++) {
+                const row = global_board.BoardInfo[rowIdx];
+
+                for (let squareIdx = 0; squareIdx < row.length; squareIdx++) {
+                    const square = row[squareIdx];
+                
+                    if (square.Id === this.position) {
+                        if (rowIdx === 0) return;
+                        const targetSquare = global_board.BoardInfo[rowIdx - 1][squareIdx];
+                        if (targetSquare.Piece) {
+                            this.HighlightSquareElement();
+                            return; 
+                        }
+                    }
+                }
+            }
+
+            if (this.HasMoved) {
+                const parentElement = document.getElementById(`${this.position[0]}${Number(this.position[1]) + 1}`);
                 const highlightSpan = document.createElement("span");
                 highlightSpan.classList.add("highlight");
-                el.appendChild(highlightSpan);
-            });
-            
+                parentElement.appendChild(highlightSpan);
+            }
+            else if (!this.HasMoved) {
+                const parentElements = [
+                    document.getElementById(`${this.position[0]}${Number(this.position[1]) + 1}`),
+                    document.getElementById(`${this.position[0]}${Number(this.position[1]) + 2}`)
+                ];
+                parentElements.forEach(el => {
+                    const highlightSpan = document.createElement("span");
+                    highlightSpan.classList.add("highlight");
+                    el.appendChild(highlightSpan);
+                });
+
+            }
+            this.HighlightSquareElement();
         }
+        else {
+            if (Number(this.position[1]) === 2) this.HasMoved = true;
+
+            if (this.HasMoved) {
+                const parentElement = document.getElementById(`${this.position[0]}${Number(this.position[1]) - 1}`);
+                const highlightSpan = document.createElement("span");
+                highlightSpan.classList.add("highlight");
+                parentElement.appendChild(highlightSpan);
+            }
+            else if (!this.HasMoved) {
+                const parentElements = [
+                    document.getElementById(`${this.position[0]}${Number(this.position[1]) - 1}`),
+                    document.getElementById(`${this.position[0]}${Number(this.position[1]) - 2}`)
+                ];
+                parentElements.forEach(el => {
+                    const highlightSpan = document.createElement("span");
+                    highlightSpan.classList.add("highlight");
+                    el.appendChild(highlightSpan);
+                });
+
+            }
+            this.HighlightSquareElement();
+        }
+        this.isHighlighted = true;
+    }
+    clearHighlights(square) {
+        document.querySelectorAll(".highlight").forEach(el => {
+            el.classList.remove("highlight");
+        });
+        square.firstChild.style.backgroundColor = "transparent";
+    }
+    PromotePawn(toEl, board) {
+        // writing the pawn promotion logic here
+        console.log("Promoting pawn into...");
+    }
+    Move(from , to, board) {
+        if (Number(from.id[1]) === 7 && this.Color === "White") {
+            this.PromotePawn(to, board);
+            return;
+        }
+        else if (Number(from.id[1]) === 2 && this.Color === "Black") {
+            this.PromotePawn(to, board);
+            return;
+        }
+        // reflecting changes in the browser / rendering the piece
+        this.clearHighlights(from);
+        to.innerHTML = from.innerHTML;
+        from.innerHTML = "";
+        this.clearPreviousAttacks(global_board.BoardInfo, this.previousPosition);
+        console.log(this.previousPosition);
+
+        if (to.querySelector("img")) {
+            // changing data in the board object
+            const FromRow = Number(8 - from.id[1]);
+            const FromCol = from.id[0].charCodeAt(0) - 97;
+            const ToRow = Number(8 - to.id[1]);
+            const ToCol = to.id[0].charCodeAt(0) - 97;
+            board.DOMInfo[FromRow][FromCol] = to;
+            if (board.BoardInfo[ToRow][ToCol].Piece) {
+                pawns.forEach(pawn => {
+                    if (pawn.position === to.id && this.Color !== pawn.Color) {
+                        pawn.isCaptured = true;
+                        pawn.position = null;
+                        pawn.isHighlighted = null;
+                        console.log(pawn, this.Color);
+                        this.ChangePoints(this.Color.toLowerCase());
+                    }
+                });
+            }
+        }
+        // changing data in the board object
+        const FromRow = Number(8 - from.id[1]);
+        const FromCol = from.id[0].charCodeAt(0) - 97;
+        const ToRow = Number(8 - to.id[1]);
+        const ToCol = to.id[0].charCodeAt(0) - 97;
+
+        board.BoardInfo[FromRow][FromCol].Piece.position = to.id;
+        if (board.BoardInfo[ToRow-1][ToCol-1]) {
+            board.BoardInfo[ToRow-1][ToCol-1].isAttacked = true;
+        }
+        if (board.BoardInfo[ToRow-1][ToCol+1]) {
+            board.BoardInfo[ToRow-1][ToCol+1].isAttacked = true;
+        }
+        board.BoardInfo[ToRow][ToCol].Piece = board.BoardInfo[FromRow][FromCol].Piece;
+        board.BoardInfo[FromRow][FromCol].Piece = null;
+        
+        board.DOMInfo[FromRow][FromCol] = to;
+    }
+    CapturePiece() {
+
+    }
+    checkIfPieceExist(el) {
+        let pieceHighlighted = false;
+        global_board.DOMInfo.forEach(row => {
+            row.forEach(square => {
+                if (square.id === el.Id) {
+                    const piece = square.querySelector("img");
+                    if (piece && !pieceHighlighted) {
+                        if (!piece.src.includes(this.Color.toLowerCase())) {
+                            const highlightSpan = document.createElement("span");
+                            highlightSpan.classList.add("highlight-capture");
+                            document.getElementById(`${square.id}`).appendChild(highlightSpan);
+                            pieceHighlighted = true;
+                        }
+                    }
+                }
+            });
+        });
+    }
+    HighlightSquareElement() {
         const SquareToHighlight = document.getElementById(`${this.position}`);
 
         const text = SquareToHighlight.id;
@@ -57,48 +217,11 @@ export class Pawn extends Piece {
                 SquareToHighlight.style.setProperty('background-color', '#DCC34A', 'important');
             }
         }
-        this.isHighlighted = true;
     }
-    clearHighlights(square) {
-        document.querySelectorAll(".highlight").forEach(el => {
-            el.classList.remove("highlight");
-        });
-        square.firstChild.style.backgroundColor = "transparent";
+    clearPreviousAttacks(boardArray, previous_pos) {
+        const r = Number(8 - previous_pos[1]);
+        const c = previous_pos[0].charCodeAt(0) - 97;
+        boardArray[r - 1][c + 1].isAttacked = false;
+        boardArray[r - 1][c - 1].isAttacked = false;
     }
-    PromotePawn(toEl, board) {
-        // writing the pawn promotion logic here
-        console.log("Promoting pawn into...");
-    }
-    Move(from , to, board) {
-        if (Number(from.id[1]) === 7) {
-            this.PromotePawn(to, board);
-            return;
-        }
-        // changing data in the board object
-        const FromRow = Number(8 - from.id[1]);
-        const FromCol = from.id[0].charCodeAt(0) - 97;
-        const ToRow = Number(8 - to.id[1]);
-        const ToCol = to.id[0].charCodeAt(0) - 97;
-
-        board.BoardInfo[FromRow][FromCol].Piece.position = to.id;
-        if (board.BoardInfo[ToRow-1][ToCol-1]) {
-            board.BoardInfo[ToRow-1][ToCol-1].isAttacked = true;
-        }
-        if (board.BoardInfo[ToRow-1][ToCol+1]) {
-            board.BoardInfo[ToRow-1][ToCol+1].isAttacked = true;
-        }
-        board.BoardInfo[ToRow][ToCol].Piece = board.BoardInfo[FromRow][FromCol].Piece;
-        board.BoardInfo[FromRow][FromCol].Piece = null;
-        
-        board.DOMInfo[FromRow][FromCol] = to;
-
-        // reflecting changes in the frontend / rendering the piece
-        this.clearHighlights(from);
-        to.innerHTML = from.innerHTML;
-        from.innerHTML = "";
-    }
-    CapturePiece() {
-
-    }
-    
 };

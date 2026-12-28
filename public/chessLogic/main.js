@@ -13,9 +13,16 @@ let global_board;
 let global_piece_selected = null;
 let global_piece_selected_object = null;
 let global_turn = Player.White;
+export const White = {
+    points: 0
+};
+export const Black = {
+    points: 0
+};
 
 function clearHighlights() {
     document.querySelectorAll(".highlight").forEach(el => el.remove());
+    document.querySelectorAll(".highlight-capture").forEach(el => el.remove());
     document.querySelectorAll(".highlight-background-b").forEach(el => {
         el.style.setProperty('background-color', '#B58863', 'important');
         el.classList.remove("highlight-background-b");
@@ -44,93 +51,13 @@ export function CreateBoard(root) {
     global_board.DrawPieces();
 }
 
-function HandleClick(event, board) {
-    let selected = false;
-    if (event.target.classList.contains("highlight")) {
-        const FromMove = global_piece_selected;
-        const ToMove = event.target.parentElement;
-        pawns.forEach(pawn => {
-            if (pawn.position === global_piece_selected.id) {
-                pawn.Move(FromMove, ToMove, global_board);
-                pawn.HasMoved = true;
-                pawn.position = ToMove.id;
-            }
-        });
-        global_piece_selected = null;
-        global_piece_selected_object = null;
-        clearHighlights(global_piece_selected);
-    }
-    return;
-    global_board.BoardInfo.forEach(el => {
-        el.forEach(square => {
-            if (event.target.parentElement.id === square.Id){
-                if (global_piece_selected) {
-                    clearHighlights(global_piece_selected);
-                }
-                selected = true;
-                // handling events for white pieces
-                if (square.Piece.Color === "White") {
-                    // handling event for white pawn
-                    if (square.Piece.Name === "Pawn") {
-                        if (global_piece_selected === event.target.parentElement) {
-                            clearHighlights(global_piece_selected);
-                            global_piece_selected = null;
-                            global_piece_selected_object = null;
-                            return;
-                        }
-                        if (global_piece_selected !== null) {
-                            clearHighlights(global_piece_selected);
-                        }
-                        global_piece_selected = event.target.parentElement;
-                        global_piece_selected_object = square;
-                        pawns.forEach(pawn => {
-                            if (square.Id === pawn.position) {
-                                pawn.ShowHighlight();
-                            }
-                        });
-                        console.log("selected", selected);
-                        
-                    }
-                    if (global_piece_selected !== null) {
-                        if (global_piece_selected.firstChild.src.includes("black")) {
-                            clearHighlights(global_piece_selected);
-                            global_piece_selected = null;
-                            global_piece_selected_object = null;
-                        }
-                    }
-                }
-                // handling events for black pieces
-                if (square.Piece.Color === "Black") {
-                    
-                    if (global_piece_selected !== null) {
-                        if (global_piece_selected.firstChild.src.includes("white")) {
-                            clearHighlights(global_piece_selected);
-                            global_piece_selected = null;
-                            global_piece_selected_object = null;
-                        }
-                    }
-                }
-            }
-            else {
-                
-            }
-        });
-    });
-    
-    if (!selected) {
-        console.log("Clearing selection");
-        
-        clearHighlights(global_piece_selected);
-    }
-}
-
 function getSquareUnderPointer(clientX, clientY) {
     const el = document.elementFromPoint(clientX, clientY);
     return el ? el.closest('.square') : null;
 }
 
 const pawnAt = square => pawns.find(p => p.position === square.id);
-const isTarget = square => !!square?.querySelector('.highlight');
+const isTarget = square => !!square?.querySelector('.highlight') || !!square?.querySelector('.highlight-capture');
 
 function select(square) {
     clearHighlights();
@@ -150,6 +77,7 @@ function movePiece(from, to) {
     if (!pawn) return;
     pawn.HasMoved = true;
     pawn.position = to.id;
+    pawn.previousPosition = from.id;
     pawn.Move(from, to, global_board);
 }
 
