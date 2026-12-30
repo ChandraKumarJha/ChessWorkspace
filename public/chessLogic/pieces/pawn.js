@@ -176,12 +176,13 @@ export class Pawn extends Piece {
         from.innerHTML = "";
         this.clearPreviousAttacks(global_board.BoardInfo, this.previousPosition);
 
+        const FromRow = Number(8 - from.id[1]);
+        const FromCol = from.id[0].charCodeAt(0) - 97;
+        const ToRow = Number(8 - to.id[1]);
+        const ToCol = to.id[0].charCodeAt(0) - 97;
+
         if (to.querySelector("img")) {
             // changing data in the board object
-            const FromRow = Number(8 - from.id[1]);
-            const FromCol = from.id[0].charCodeAt(0) - 97;
-            const ToRow = Number(8 - to.id[1]);
-            const ToCol = to.id[0].charCodeAt(0) - 97;
             board.DOMInfo[FromRow][FromCol] = to;
             if (board.BoardInfo[ToRow][ToCol].Piece) {
                 pawns.forEach(pawn => {
@@ -195,13 +196,8 @@ export class Pawn extends Piece {
             }
         }
         // changing data in the board object
-        const FromRow = Number(8 - from.id[1]);
-        const FromCol = from.id[0].charCodeAt(0) - 97;
-        const ToRow = Number(8 - to.id[1]);
-        const ToCol = to.id[0].charCodeAt(0) - 97;
-
+        board.BoardInfo[FromRow][FromCol].Piece.position = to.id;
         if (this.Color === "White") {
-            board.BoardInfo[FromRow][FromCol].Piece.position = to.id;
             if (board.BoardInfo[ToRow-1][ToCol-1]) {
                 board.BoardInfo[ToRow-1][ToCol-1].isAttackedByWhite = true;
             }
@@ -210,7 +206,6 @@ export class Pawn extends Piece {
             }
         }
         else {
-            board.BoardInfo[FromRow][FromCol].Piece.position = to.id;
             if (board.BoardInfo[ToRow+1][ToCol-1]) {
                 board.BoardInfo[ToRow+1][ToCol-1].isAttackedByBlack = true;
             }
@@ -245,10 +240,20 @@ export class Pawn extends Piece {
         const r = Number(8 - previous_pos[1]);
         const c = previous_pos[0].charCodeAt(0) - 97;
         if (boardArray[r - 1][c + 1]) {
-            boardArray[r - 1][c + 1].isAttacked = false;
+            if (this.Color === "Black") {
+                boardArray[r - 1][c + 1].isAttackedByBlack = false;
+            }
+            else {
+                boardArray[r - 1][c + 1].isAttackedByWhite = false;
+            }
         }
         if (boardArray[r - 1][c - 1]) {
-            boardArray[r - 1][c - 1].isAttacked = false;
+            if (this.Color === "Black") {
+                boardArray[r - 1][c - 1].isAttackedByBlack = false;
+            }
+            else {
+                boardArray[r - 1][c - 1].isAttackedByWhite = false;
+            }
         }
     }
 };

@@ -1,3 +1,4 @@
+import { global_board } from "../main.js";
 import { Piece } from "./pieces.js";
 
 export class Rook extends Piece {
@@ -6,11 +7,112 @@ export class Rook extends Piece {
         this.Type = "Rook";
         this.ImageURL = `/assets/pieces/${this.Color.toLowerCase()}/rook.png`;
         this.value = 5;
+        this.isHighlighted = false;
+        this.AttackedElements = [];
     }
-    Move() {
+    SetAttack(array, position) {
+        const row = 8 - Number(position[1]);
+        const col = position[0].charCodeAt(0) - 97;
+
+        for (let i = 1; i < 9; i++) {
+            if (global_board.BoardInfo[row - i]) {
+                const parentElement = global_board.DomElement.querySelector(`#${this.ConvertRowColIntoId(row - i, col)}`);
+                if (parentElement.querySelector("img")) {
+                    const samePlayerPiece = parentElement.querySelector("img").src.includes(this.Color.toLowerCase());
+                    if (!samePlayerPiece) {
+                        array.push(parentElement);
+                    }
+                    break;
+                }
+                else {
+                    array.push(parentElement);
+                }
+            }
+        }
+        for (let i = 1; i < 9; i++) {
+            if (global_board.BoardInfo[row + i]) {
+                const parentElement = global_board.DomElement.querySelector(`#${this.ConvertRowColIntoId(row + i, col)}`);
+                if (parentElement.querySelector("img")) {
+                    const samePlayerPiece = parentElement.querySelector("img").src.includes(this.Color.toLowerCase());
+                    if (!samePlayerPiece) {
+                        array.push(parentElement);
+                    }
+                    break;
+                }
+                else {
+                    array.push(parentElement);
+                }
+            }
+        }
+        for (let i = 1; i < 9; i++) {
+            if (global_board.BoardInfo[row][col - i]) {
+                const parentElement = global_board.DomElement.querySelector(`#${this.ConvertRowColIntoId(row, col - i)}`);
+                if (parentElement.querySelector("img")) {
+                    const samePlayerPiece = parentElement.querySelector("img").src.includes(this.Color.toLowerCase());
+                    if (!samePlayerPiece) {
+                        array.push(parentElement);
+                    }
+                    break;
+                }
+                else {
+                    array.push(parentElement);
+                }
+            }
+        }
+        for (let i = 1; i < 9; i++) {
+            if (global_board.BoardInfo[row][col + i]) {
+                const parentElement = global_board.DomElement.querySelector(`#${this.ConvertRowColIntoId(row, col + i)}`);
+                if (parentElement.querySelector("img")) {
+                    const samePlayerPiece = parentElement.querySelector("img").src.includes(this.Color.toLowerCase());
+                    if (!samePlayerPiece) {
+                        array.push(parentElement);
+                    }
+                    break;
+                }
+                else {
+                    array.push(parentElement);
+                }
+            }
+        }
+    }
+    ShowHighlight() {
+        if (this.isHighlighted) return;
+
+        this.AttackedElements = [];
+        // changing the parentElements to diagonal Elements
+        this.SetAttack(this.AttackedElements, this.position);
+        this.AttackedElements.forEach(el => {
+                if (el.querySelector("img")) {
+                    const samePlayerPiece = el.querySelector("img").src.includes(this.Color.toLowerCase());
+                    if (!samePlayerPiece) {
+                            this.checkIfPieceExistAndHighlight(el);
+                    }
+                }
+                else {
+                    const highlightSpan = document.createElement("span");
+                    highlightSpan.classList.add("highlight");
+                    el.appendChild(highlightSpan);
+                }
+        });
+
+        this.HighlightSquareElement();
+        this.isHighlighted = true;
+    }
+    clearHighlights(square) {
+        document.querySelectorAll(".highlight").forEach(el => {
+            el.classList.remove("highlight");
+        });
+        square.firstChild.style.backgroundColor = "transparent";
+    }
+    checkIfPieceExistAndHighlight(el) {
+        const highlightSpan = document.createElement("span");
+        highlightSpan.classList.add("highlight-capture");
+        document.getElementById(`${el.id}`).appendChild(highlightSpan);
+    }
+    Move(from, to, board) {
 
     }
-    CapturePiece() {
+    clearPreviousAttacks(boardArray, previous_pos) {
 
     }
 };
