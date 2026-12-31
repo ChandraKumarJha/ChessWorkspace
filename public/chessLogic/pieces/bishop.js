@@ -1,4 +1,4 @@
-import { bishops, knights, pawns } from "../board.js";
+import { bishops, knights, pawns, queens, rooks } from "../board.js";
 import { global_board } from "../main.js";
 import { Piece } from "./pieces.js";
 
@@ -109,7 +109,6 @@ export class Bishop extends Piece {
 
         this.HighlightSquareElement();
         this.isHighlighted = true;
-
     }
     clearHighlights(square) {
         document.querySelectorAll(".highlight").forEach(el => {
@@ -123,16 +122,15 @@ export class Bishop extends Piece {
         document.getElementById(`${el.id}`).appendChild(highlightSpan);
     }
     Move(from, to, board) {
-        console.log(this.AttackedElements);
         this.clearHighlights(from);
         to.innerHTML = from.innerHTML;
         from.innerHTML = "";
-        
-        
+    
         this.clearPreviousAttacks(global_board.BoardInfo, this.previousPosition);
 
         this.AttackedElements = [];
         this.SetAttack(this.AttackedElements, to.id);
+
         const FromRow = Number(8 - from.id[1]);
         const FromCol = from.id[0].charCodeAt(0) - 97;
         const ToRow = Number(8 - to.id[1]);
@@ -143,14 +141,17 @@ export class Bishop extends Piece {
             board.DOMInfo[FromRow][FromCol] = to;
             const pieceAt = square =>   pawns.find(p => p.position === square.id) || 
                                         knights.find(kn => kn.position === square.id) ||
-                                        bishops.find(b => b.position === square.id);
+                                        bishops.find(b => b.position === square.id) || 
+                                        rooks.find(r => r.position === square.id) || 
+                                        queens.find(q => q.position === square.id);
             if (board.BoardInfo[ToRow][ToCol].Piece) {
                 const piece = pieceAt(to);
                 if (this.Color !== piece.Color) {
                     piece.isCaptured = true;
                     piece.position = null;
                     piece.isHighlighted = null;
-                    this.ChangePoints(this.Color.toLowerCase());
+                    
+                    this.ChangePoints(this.Color.toLowerCase(), piece.value);
                 }
             }
         }
@@ -199,8 +200,6 @@ export class Bishop extends Piece {
         board.DOMInfo[FromRow][FromCol] = to;
     }
     clearPreviousAttacks(boardArray, previous_pos) {
-        let er = this.AttackedElements;
-        console.log(er);
         this.AttackedElements.forEach(el => {
             if (el) {
                 const r = Number(8 - el.id[1]);

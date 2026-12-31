@@ -18,12 +18,12 @@ export class Piece{
         image.classList.add("piece");
         square.appendChild(image);
     }
-    ChangePoints(color) {
+    ChangePoints(color, value) {
         if (color === "white") {
-            White.points += this.value;
+            White.points += value;
         }
         else {
-            Black.points += this.value;
+            Black.points += value;
         }
         whitePointsEl.innerText = White.points;
         blackPointsEl.innerText = Black.points;

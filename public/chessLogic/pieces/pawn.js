@@ -190,7 +190,7 @@ export class Pawn extends Piece {
                         pawn.isCaptured = true;
                         pawn.position = null;
                         pawn.isHighlighted = null;
-                        this.ChangePoints(this.Color.toLowerCase());
+                        this.ChangePoints(this.Color.toLowerCase(), pawn.value);
                     }
                 });
             }

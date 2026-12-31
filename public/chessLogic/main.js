@@ -36,6 +36,7 @@ function clearHighlights() {
     knights.forEach(knight => knight.isHighlighted = false);
     bishops.forEach(bishop => bishop.isHighlighted = false);
     rooks.forEach(rook => rook.isHighlighted = false);
+    queens.forEach(queen => queen.isHighlighted = false);
 }
 
 function clearDragOver() {
@@ -62,7 +63,8 @@ function getSquareUnderPointer(clientX, clientY) {
 const pieceAt = square =>   pawns.find(p => p.position === square.id) || 
                             knights.find(kn => kn.position === square.id) ||
                             bishops.find(b => b.position === square.id) || 
-                            rooks.find(r => r.position === square.id);
+                            rooks.find(r => r.position === square.id) || 
+                            queens.find(q => q.position === square.id);
 const isTarget = square => !!square?.querySelector('.highlight') || !!square?.querySelector('.highlight-capture');
 
 function select(square) {

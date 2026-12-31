@@ -80,7 +80,7 @@ export class Knight extends Piece {
                     piece.isCaptured = true;
                     piece.position = null;
                     piece.isHighlighted = null;
-                    this.ChangePoints(this.Color.toLowerCase());
+                    this.ChangePoints(this.Color.toLowerCase(), piece.value);
                 }
             }
         }

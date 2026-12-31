@@ -68,7 +68,7 @@ export class Board {
                     const pawn = new Pawn("White", square.id);
                     pawn.AddImageToSquare(square);
                     pawns.push(pawn);
-                    UpdatePiece(pawn, 6, SquareIndex);
+                    UpdatePiece(pawn, ElIndex, SquareIndex);
                 }
                 if (square.id === "a1" || square.id === "h1") {
                     const rook = new Rook("White", square.id);
@@ -106,7 +106,7 @@ export class Board {
                     const pawn = new Pawn("Black", square.id);
                     pawn.AddImageToSquare(square);
                     pawns.push(pawn);
-                    UpdatePiece(pawn, 1, SquareIndex);
+                    UpdatePiece(pawn, ElIndex, SquareIndex);
                 }
                 if (square.id === "a8" || square.id === "h8") {
                     const rook = new Rook("Black", square.id);
