@@ -44,8 +44,8 @@ export function createDrawTracker(board, turn) {
     const seen = new Map([[positionKey(board, turn), 1]]);
     let quietMoves = 0; // half-moves without a capture or pawn move
 
-    // Call after every move. Returns the draw reason, or null
-    return function record(board, turn, movedType, captured) {
+        // Call after every move. Returns the draw reason, or null
+    function record(board, turn, movedType, captured) {
         quietMoves = movedType === 'pawn' || captured ? 0 : quietMoves + 1;
         const key = positionKey(board, turn);
         seen.set(key, (seen.get(key) || 0) + 1);
@@ -54,5 +54,18 @@ export function createDrawTracker(board, turn) {
         if (seen.get(key) >= 3) return 'Threefold repetition';
         if (quietMoves >= 100) return 'Fifty-move rule';
         return null;
+    }
+
+    // Returns a function that puts the counters back as they are now
+    record.save = () => {
+        const savedSeen = [...seen];
+        const savedQuiet = quietMoves;
+        return () => {
+            seen.clear();
+            savedSeen.forEach(([key, count]) => seen.set(key, count));
+            quietMoves = savedQuiet;
+        };
     };
+
+    return record;
 }

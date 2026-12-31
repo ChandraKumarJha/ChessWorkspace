@@ -5,6 +5,8 @@ import { createSquares, render, flipBoard } from './render.js';
 import { createDrawTracker } from './draws.js';
 import { toNotation } from './notation.js';
 import { choosePromotion } from './picker.js';
+import { sounds } from '../sound.js';
+import { addCapture, resetCaptured } from './captured.js';
 
 const VALUES = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 0 };
 
@@ -61,6 +63,31 @@ export function startGame(root) {
         moveList.scrollTop = moveList.scrollHeight;
     }
 
+    const history = [];
+
+    function undo() {
+        const previous = history.pop();
+        if (!previous) return;
+        ({ board, turn, lastMove, drawReason, gameOver } = previous);
+        Object.assign(score, previous.score);
+        previous.restoreDraws();
+
+        moveList.lastElementChild.lastElementChild.remove();
+        if (!moveList.lastElementChild.children.length) moveList.lastElementChild.remove();
+
+        selected = null;
+        updateStatus();
+        draw();
+        if (autoFlip) faceCurrentPlayer();
+    }
+
+    const undoButton = document.createElement('button');
+    undoButton.type = 'button';
+    undoButton.className = 'undo-button';
+    undoButton.textContent = '↶ Undo';
+    undoButton.addEventListener('click', undo);
+    root.append(undoButton);
+
     const draw = () => render(boardElement, board, selected,
     selected ? getLegalMoves(board, selected) : [],
     isInCheck(board, turn) ? findKing(board, turn) : null,
@@ -77,6 +104,7 @@ export function startGame(root) {
     }
 
     function updateStatus() {
+        undoButton.disabled = history.length === 0;
         const status = getStatus(board, turn);
         const winner = turn === 'white' ? 'black' : 'white';
         const messages = {
@@ -91,11 +119,17 @@ export function startGame(root) {
     }
 
     function finishMove(from, to, promoteTo) {
+        history.push({
+            board, turn, lastMove, drawReason, gameOver,
+            score: { ...score },
+            restoreDraws: recordPosition.save(),
+        });
         addToMoveList(toNotation(board, from, to, promoteTo));
         const movedType = pieceOn(from).type;
         const result = applyMove(board, from, to, promoteTo);
         board = result.board;
         if (result.captured) score[turn] += VALUES[result.captured.type];
+        if (result.captured) addCapture(result.captured);
         turn = turn === 'white' ? 'black' : 'white';
         selected = null;
         lastMove = [from, to];
@@ -106,6 +140,11 @@ export function startGame(root) {
         if (status === 'stalemate') drawReason = 'Stalemate';
         else if (status !== 'checkmate') drawReason = drawResult;
         gameOver = status === 'checkmate' || drawReason !== null;
+        // after a successful move
+        if (status === 'checkmate') sounds.gameEnd();
+        else if (status === 'check') sounds.check();
+        else if (result.captured) sounds.capture();
+        else sounds.move();
 
         updateStatus();
         draw();

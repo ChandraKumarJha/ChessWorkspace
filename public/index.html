@@ -7,17 +7,29 @@
     <link rel="stylesheet" href="./css/style.css">
 </head>
 <body>
-    <div id="root">
-        <div class="status">
-            <div>Turn: <span id="turn"></span></div>
-            <div>White Points = 
-                <span id="whitePoints" class="points"></span>
+
+    <div class="game">
+        <div id="root">
+            <div class="status">
+                <div>Turn: <span id="turn"></span></div>
+                <div>White Points = 
+                    <span id="whitePoints" class="points"></span>
+                </div>
+                <div>Black Points = 
+                    <span id="blackPoints" class="points"></span>
+                </div>
             </div>
-            <div>Black Points = 
-                <span id="blackPoints" class="points"></span>
+            <div class="player-layout">
+                <div class="player">White: <span id="black-score"></span>
+                    <span class="captured" id="black-captured"></span>
+                </div>
+                <div class="player">Black: <span id="white-score"></span>
+                    <span class="captured" id="white-captured"></span>
+                </div>
             </div>
-        </div>
+        </div> 
     </div>
+    
     <script type="module" src="./index.js"></script>
 </body>
 </html>

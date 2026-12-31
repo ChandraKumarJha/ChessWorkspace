@@ -141,3 +141,34 @@ button:focus-visible { outline: 3px solid #f6ea71; outline-offset: 2px; }
   border-radius: 8px;
 }
 .move-list span { display: inline-block; width: 90px; }
+
+#root > .undo-button {
+  padding: 8px 20px;
+  color: white;
+  border-radius: 5px;
+  background: #4a4641;
+  border: 1px solid #6b665f;
+  transition: background-color 0.15s, transform 0.1s;
+}
+#root > .undo-button:hover:not(:disabled) { background: #5a554f; }
+#root > .undo-button:active:not(:disabled) { transform: scale(0.96); }
+#root > .undo-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.captured {
+  display: inline-flex;
+  flex-wrap: wrap;
+  min-height: 1.4em;
+  margin-left: 8px;
+  font-size: 1.2rem;
+  vertical-align: middle;
+}
+
+.player-layout {
+  display: flex;
+}
+
+.captured-image {
+  height: 30px;
+}
