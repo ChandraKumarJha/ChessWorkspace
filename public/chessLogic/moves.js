@@ -61,7 +61,7 @@ export function getMoves(board, from) {
 
 const opponent = color => color === 'white' ? 'black' : 'white';
 
-function pieceOf(board, color) {
+function piecesOf(board, color) {
     const squares = [];
     board.forEach((row, r) => row.forEach((piece, c) => {
         if (piece?.color === color) squares.push(toId(r, c));
@@ -69,12 +69,16 @@ function pieceOf(board, color) {
     return squares;
 }
 
-export function isInCheck(board, color) {
-    const king = pieceOf(board, color).find(id => {
+export function findKing(board, color) {
+    return piecesOf(board, color).find(id => {
         const [r, c] = toCoords(id);
         return board[r][c].type === 'king';
     });
-    return pieceOf(board, opponent(color))
+}
+
+export function isInCheck(board, color) {
+    const king = findKing(board, color);
+    return piecesOf(board, opponent(color))
         .some(from => getMoves(board, from).includes(king));
 }
 
@@ -113,7 +117,7 @@ export function getLegalMoves(board, from) {
 
 // 'playing', 'check', 'checkmate' or 'stalemate' for the side about to move
 export function getStatus(board, color) {
-    const canMove = pieceOf(board, color)
+    const canMove = piecesOf(board, color)
         .some(from => getLegalMoves(board, from).length > 0);
     const check = isInCheck(board, color);
     if (canMove) return check ? 'check' : 'playing';

@@ -1,6 +1,9 @@
 import { createBoard, applyMove, toCoords } from './state.js';
-import { getLegalMoves, getStatus } from './moves.js';
-import { createSquares, render } from './render.js';
+import { getLegalMoves, getStatus, isInCheck, findKing } from './moves.js';
+import { showResult } from './result.js';
+import { createSquares, render, flipBoard } from './render.js';
+import { createDrawTracker } from './draws.js';
+import { toNotation } from './notation.js';
 import { choosePromotion } from './picker.js';
 
 const VALUES = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 0 };
@@ -8,8 +11,12 @@ const VALUES = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 0 };
 export function startGame(root) {
     let board = createBoard();
     let selected = null;
+    let lastMove = [];
     let drag = null;
     let turn = 'white';
+    let drawReason = null;
+    let gameOver = false;
+    let autoFlip = false;
     const score = { white: 0, black: 0 };
 
     const boardElement = document.createElement('div');
@@ -17,12 +24,57 @@ export function startGame(root) {
     root.append(boardElement);
     createSquares(boardElement);
 
-    const draw = () => render(boardElement, board, selected, 
-                            selected ? getLegalMoves(board, selected) : []);
+    const flipLayout = document.createElement('div');
+    flipLayout.className = 'flipLayout';
+
+    const flipButton = document.createElement('button');
+    flipButton.type = 'button';
+    flipButton.className = 'flip-btn';
+    flipButton.textContent = 'Flip board';
+    flipButton.addEventListener('click', () => flipBoard(boardElement));
+
+    const autoFlipButton = document.createElement('button');
+    autoFlipButton.type = 'button';
+    autoFlipButton.className = 'flip-btn';
+    autoFlipButton.textContent = 'Auto Flip: Off';
+    autoFlipButton.setAttribute('aria-pressed', 'false');
+    autoFlipButton.addEventListener('click', () => {
+        autoFlip = !autoFlip;
+        autoFlipButton.textContent = `Auto flip: ${autoFlip ? 'On' : 'Off'}`;
+        autoFlipButton.setAttribute('aria-pressed', String(autoFlip));
+        if (autoFlip) faceCurrentPlayer();
+    });
+
+    flipLayout.append(flipButton, autoFlipButton)
+    root.append(flipLayout);
+
+    const recordPosition = createDrawTracker(board, turn);
+
+    const moveList = document.createElement('ol');
+    moveList.className = 'move-list';
+
+    function addToMoveList(text) {
+        if (turn === 'white') moveList.append(document.createElement('li'));
+        const span = document.createElement('span');
+        span.textContent = text;
+        moveList.lastElementChild.append(span);
+        moveList.scrollTop = moveList.scrollHeight;
+    }
+
+    const draw = () => render(boardElement, board, selected,
+    selected ? getLegalMoves(board, selected) : [],
+    isInCheck(board, turn) ? findKing(board, turn) : null,
+    lastMove);
+
     const pieceOn = id => {
         const [r, c] = toCoords(id);
         return board[r][c];
     };
+
+    function faceCurrentPlayer() {
+        const blackAtBottom = boardElement.firstElementChild.id === 'h1';
+        if (blackAtBottom !== (turn === 'black')) flipBoard(boardElement);
+    }
 
     function updateStatus() {
         const status = getStatus(board, turn);
@@ -33,19 +85,38 @@ export function startGame(root) {
             checkmate: `checkmate, ${winner} wins`,
             stalemate: 'stalemate, draw',
         };
-        document.getElementById('turn').textContent = messages[status];
         document.getElementById('whitePoints').textContent = score.white;
         document.getElementById('blackPoints').textContent = score.black;
+        document.getElementById('turn').textContent = drawReason ? `draw: ${drawReason}` : messages[status];
     }
 
     function finishMove(from, to, promoteTo) {
+        addToMoveList(toNotation(board, from, to, promoteTo));
+        const movedType = pieceOn(from).type;
         const result = applyMove(board, from, to, promoteTo);
         board = result.board;
         if (result.captured) score[turn] += VALUES[result.captured.type];
         turn = turn === 'white' ? 'black' : 'white';
         selected = null;
+        lastMove = [from, to];
+
+        const status = getStatus(board, turn);
+        const drawResult = recordPosition(board, turn, movedType, result.captured);
+        // checkmate takes priority over a draw
+        if (status === 'stalemate') drawReason = 'Stalemate';
+        else if (status !== 'checkmate') drawReason = drawResult;
+        gameOver = status === 'checkmate' || drawReason !== null;
+
         updateStatus();
         draw();
+        if (autoFlip) faceCurrentPlayer();
+
+        if (status === 'checkmate') {
+            const winner = turn === 'white' ? 'Black' : 'White';
+            showResult('Checkmate', `${winner} wins`);
+        } else if (drawReason) {
+            showResult('Draw', drawReason);
+        }
     }
     
     function tryMove(from, to) {
@@ -63,7 +134,7 @@ export function startGame(root) {
     }
 
     boardElement.addEventListener('pointerdown', e => {
-        if (drag || e.button !== 0) return;
+        if (drag || gameOver || e.button !== 0) return;
         const square = e.target.closest('.square');
         if (!square) return;
         e.preventDefault();
@@ -119,6 +190,7 @@ export function startGame(root) {
     boardElement.addEventListener('pointerup', finishDrag);
     boardElement.addEventListener('pointercancel', finishDrag);
 
+    root.append(moveList);
     updateStatus();
     draw();
 }

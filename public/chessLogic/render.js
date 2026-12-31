@@ -11,12 +11,14 @@ export function createSquares(boardElement) {
     }
 }
 
-export function render(boardElement, board, selected, moves) {
+export function render(boardElement, board, selected, moves, checked, lastMove) {
     for (const square of boardElement.children) {
         const [r, c] = toCoords(square.id);
         const piece = board[r][c];
         square.replaceChildren();
         square.classList.toggle('selected', square.id === selected);
+        square.classList.toggle('in-check', square.id === checked);
+        square.classList.toggle('last-move', lastMove.includes(square.id));
         if (moves.includes(square.id)) {
             const dot = document.createElement('span');
             dot.className = piece ? 'highlight-capture' : 'highlight';
@@ -31,4 +33,8 @@ export function render(boardElement, board, selected, moves) {
         img.draggable = false;
         square.append(img);
     }
+}
+
+export function flipBoard(boardElement) {
+    boardElement.append(...[...boardElement.children].reverse());
 }
