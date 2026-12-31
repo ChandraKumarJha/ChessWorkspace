@@ -1,4 +1,4 @@
-import { bishops, knights, pawns } from "../board.js";
+import { bishops, knights, pawns, queens, rooks } from "../board.js";
 import { global_board } from "../main.js";
 import { Piece } from "./pieces.js";
 
@@ -73,7 +73,9 @@ export class Knight extends Piece {
             board.DOMInfo[FromRow][FromCol] = to;
             const pieceAt = square =>   pawns.find(p => p.position === square.id) || 
                                         knights.find(kn => kn.position === square.id) ||
-                                        bishops.find(b => b.position === square.id);
+                                        bishops.find(b => b.position === square.id) || 
+                                        rooks.find(r => r.position === square.id) || 
+                                        queens.find(q => q.position === square.id);
             if (board.BoardInfo[ToRow][ToCol].Piece) {
                 const piece = pieceAt(to);
                 if (this.Color !== piece.Color) {

@@ -13,18 +13,18 @@ export class Queen extends Piece {
         this.isHighlighted = false;
         this.AttackedElements = [];
     }
-    SetAttack(array, position) {
+    UpdateAttackArray(array, position) {
         const bishop = new Bishop(this.Color, this.position);
         const rook = new Rook(this.Color, this.position);
-        bishop.SetAttack(array, position);
-        rook.SetAttack(array, position);
+        bishop.UpdateAttackArray(array, position);
+        rook.UpdateAttackArray(array, position);
     }
     ShowHighlight() {
         if (this.isHighlighted) return;
 
         this.AttackedElements = [];
         // changing the parentElements
-        this.SetAttack(this.AttackedElements, this.position);
+        this.UpdateAttackArray(this.AttackedElements, this.position);
         this.AttackedElements.forEach(el => {
                 if (el.querySelector("img")) {
                     const samePlayerPiece = el.querySelector("img").src.includes(this.Color.toLowerCase());
@@ -61,7 +61,7 @@ export class Queen extends Piece {
         this.clearPreviousAttacks(global_board.BoardInfo, this.previousPosition);
 
         this.AttackedElements = [];
-        this.SetAttack(this.AttackedElements, to.id);
+        this.UpdateAttackArray(this.AttackedElements, to.id);
 
         const FromRow = Number(8 - from.id[1]);
         const FromCol = from.id[0].charCodeAt(0) - 97;

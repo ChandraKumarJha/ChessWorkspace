@@ -11,7 +11,7 @@ export class Rook extends Piece {
         this.isHighlighted = false;
         this.AttackedElements = [];
     }
-    SetAttack(array, position) {
+    UpdateAttackArray(array, position) {
         const row = 8 - Number(position[1]);
         const col = position[0].charCodeAt(0) - 97;
 
@@ -81,7 +81,7 @@ export class Rook extends Piece {
 
         this.AttackedElements = [];
         // changing the parentElements to diagonal Elements
-        this.SetAttack(this.AttackedElements, this.position);
+        this.UpdateAttackArray(this.AttackedElements, this.position);
         this.AttackedElements.forEach(el => {
                 if (el.querySelector("img")) {
                     const samePlayerPiece = el.querySelector("img").src.includes(this.Color.toLowerCase());
@@ -118,7 +118,7 @@ export class Rook extends Piece {
         this.clearPreviousAttacks(global_board.BoardInfo, this.previousPosition);
 
         this.AttackedElements = [];
-        this.SetAttack(this.AttackedElements, to.id);
+        this.UpdateAttackArray(this.AttackedElements, to.id);
         
         const FromRow = Number(8 - from.id[1]);
         const FromCol = from.id[0].charCodeAt(0) - 97;
