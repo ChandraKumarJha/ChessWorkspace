@@ -1,165 +1,124 @@
-import { Board } from "./board.js";
-import {
-    pawns,
-    rooks,
-    knights,
-    queens,
-    kings,
-    bishops
-} from "./board.js";
-import { Player } from "./player.js";
+import { createBoard, applyMove, toCoords } from './state.js';
+import { getLegalMoves, getStatus } from './moves.js';
+import { createSquares, render } from './render.js';
+import { choosePromotion } from './picker.js';
 
-let global_board;
-let global_piece_selected = null;
-let global_piece_selected_object = null;
-let global_turn = Player.White;
-export const White = {
-    points: 0
-};
-export const Black = {
-    points: 0
-};
+const VALUES = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 0 };
 
-function clearHighlights() {
-    document.querySelectorAll(".highlight").forEach(el => el.remove());
-    document.querySelectorAll(".highlight-capture").forEach(el => el.remove());
-    document.querySelectorAll(".highlight-background-b").forEach(el => {
-        el.style.setProperty('background-color', '#B58863', 'important');
-        el.classList.remove("highlight-background-b");
-    });
-    document.querySelectorAll(".highlight-background-w").forEach(el => {
-        el.style.setProperty('background-color', '#F0D9B5', 'important');
-        el.classList.remove("highlight-background-w");
-    });
-    clearDragOver();
-    pawns.forEach(pawn => pawn.isHighlighted = false);
-    knights.forEach(knight => knight.isHighlighted = false);
-    bishops.forEach(bishop => bishop.isHighlighted = false);
-    rooks.forEach(rook => rook.isHighlighted = false);
-    queens.forEach(queen => queen.isHighlighted = false);
-}
-
-function clearDragOver() {
-    document.querySelectorAll('.drag-over').forEach(sq => sq.classList.remove('drag-over'));
-}
-
-export function CreateBoard(root) {
-    // setting up the main board
-    global_board = new Board(root);
+export function startGame(root) {
+    let board = createBoard();
+    let selected = null;
+    let drag = null;
+    let turn = 'white';
+    const score = { white: 0, black: 0 };
 
     const boardElement = document.createElement('div');
-    boardElement.classList.add("board");
-    root.appendChild(boardElement);
-    // this function adds 64 squares to element and gives it appropriate color
-    global_board.CreateSquares(boardElement);
-    global_board.DrawPieces();
-}
+    boardElement.className = 'board';
+    root.append(boardElement);
+    createSquares(boardElement);
 
-function getSquareUnderPointer(clientX, clientY) {
-    const el = document.elementFromPoint(clientX, clientY);
-    return el ? el.closest('.square') : null;
-}
+    const draw = () => render(boardElement, board, selected, 
+                            selected ? getLegalMoves(board, selected) : []);
+    const pieceOn = id => {
+        const [r, c] = toCoords(id);
+        return board[r][c];
+    };
 
-const pieceAt = square =>   pawns.find(p => p.position === square.id) || 
-                            knights.find(kn => kn.position === square.id) ||
-                            bishops.find(b => b.position === square.id) || 
-                            rooks.find(r => r.position === square.id) || 
-                            queens.find(q => q.position === square.id);
-const isTarget = square => !!square?.querySelector('.highlight') || !!square?.querySelector('.highlight-capture');
+    function updateStatus() {
+        const status = getStatus(board, turn);
+        const winner = turn === 'white' ? 'black' : 'white';
+        const messages = {
+            playing: turn,
+            check: `${turn} (check!)`,
+            checkmate: `checkmate, ${winner} wins`,
+            stalemate: 'stalemate, draw',
+        };
+        document.getElementById('turn').textContent = messages[status];
+        document.getElementById('whitePoints').textContent = score.white;
+        document.getElementById('blackPoints').textContent = score.black;
+    }
 
-function select(square) {
-    clearHighlights();
-    global_piece_selected = square;
-    pieceAt(square)?.ShowHighlight();
-}
+    function finishMove(from, to, promoteTo) {
+        const result = applyMove(board, from, to, promoteTo);
+        board = result.board;
+        if (result.captured) score[turn] += VALUES[result.captured.type];
+        turn = turn === 'white' ? 'black' : 'white';
+        selected = null;
+        updateStatus();
+        draw();
+    }
+    
+    function tryMove(from, to) {
+        if (!getLegalMoves(board, from).includes(to)) return false;
+        const piece = pieceOn(from);
+    
+        if (piece.type === 'pawn' && (to.endsWith('8') || to.endsWith('1'))) {
+            selected = null;
+            draw(); // puts a dragged pawn back while the player chooses
+            choosePromotion(piece.color, type => finishMove(from, to, type));
+        } else {
+            finishMove(from, to);
+        }
+        return true;
+    }
 
-function deselect() {
-    clearHighlights();
-    global_piece_selected = null;
-    global_piece_selected_object = null;
-}
-
-function movePiece(from, to) {
-    const piece = pieceAt(from);
-    deselect();
-    if (!piece) return;
-    piece.HasMoved = true;
-    piece.position = to.id;
-    piece.previousPosition = from.id;
-    piece.Move(from, to, global_board);
-}
-
-export function HandleEvents() {
-    console.log(global_board);
-    const board = document.querySelector('.board');
-    let drag = null;
-
-    board.addEventListener("pointerdown", (e) => {
+    boardElement.addEventListener('pointerdown', e => {
         if (drag || e.button !== 0) return;
         const square = e.target.closest('.square');
         if (!square) return;
+        e.preventDefault();
 
-        if (global_piece_selected && isTarget(square)) {
-            movePiece(global_piece_selected, square);
+        if (selected && tryMove(selected, square.id)) return;
+
+        if (pieceOn(square.id)?.color !== turn) {
+            selected = null;
+            draw();
             return;
         }
 
+        const wasSelected = selected === square.id;
+        selected = square.id;
+        draw();
+
         const piece = square.querySelector('.piece');
-        if (!piece) return deselect();
-
-        e.preventDefault();
-        
-        const wasSelected = global_piece_selected === square;
-        select(square);
         piece.setPointerCapture(e.pointerId);
-
-        drag = {
-            piece, origin: square, wasSelected, moved: false,
-            pointerId: e.pointerId, x: e.clientX, y: e.clientY
-        };
+        drag = { piece, from: square.id, wasSelected, moved: false, 
+                pointerId: e.pointerId, x: e.clientX, y: e.clientY };
     });
-    board.addEventListener("pointermove", (e) => {
+    boardElement.addEventListener('pointermove', e => {
         if (!drag || e.pointerId !== drag.pointerId) return;
-
+        const { piece } = drag;
+        
         if (!drag.moved) {
             if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8) return;
             drag.moved = true;
-            const { width, height } = drag.piece.getBoundingClientRect();
-            drag.piece.style.width = `${width}px`;
-            drag.piece.style.height = `${height}px`;
-            drag.piece.classList.add('dragging');
+            const { width, height } = piece.getBoundingClientRect();
+            piece.style.width = `${width}px`;
+            piece.style.height = `${height}px`;
+            piece.classList.add('dragging');
         }
-
-        drag.piece.style.left = `${e.clientX}px`;
-        drag.piece.style.top = `${e.clientY}px`;
-        clearDragOver();
-        getSquareUnderPointer(e.clientX, e.clientY)?.classList.add('drag-over');
+        piece.style.left = `${e.clientX}px`;
+        piece.style.top = `${e.clientY}px`;
     });
     function finishDrag(e) {
         if (!drag || e.pointerId !== drag.pointerId) return;
-        const { piece, origin, wasSelected, moved } = drag;
+        const { from, wasSelected, moved } = drag;
         drag = null;
 
-        piece.classList.remove('dragging');
-        piece.style.width = piece.style.height = piece.style.left = piece.style.top = '';
-        clearDragOver();
-
-        if (e.type === 'pointercancel') return;
-        if (!moved) {
-            if (wasSelected) deselect(); // second tap unselects
-            return;
+        if (e.type === 'pointerup') {
+            if (moved) {
+                const target = document.elementFromPoint(e.clientX, e.clientY)?.closest('.square');
+                if (target && tryMove(from, target.id)) return;
+            }
+            else if (wasSelected) {
+                selected = null;
+            }
         }
-        const target = getSquareUnderPointer(e.clientX, e.clientY);
-        if (isTarget(target)) movePiece(origin, target);
+        draw(); // for putting a dragged piece back
     }
-    board.addEventListener('pointerup', finishDrag);
-    board.addEventListener('pointercancel', finishDrag);
-}
+    boardElement.addEventListener('pointerup', finishDrag);
+    boardElement.addEventListener('pointercancel', finishDrag);
 
-const PieceArray = [pawns, knights, bishops, rooks, queens, kings];
-export { 
-    PieceArray,
-    global_board,
-    global_piece_selected,
-    global_piece_selected_object
-};
+    updateStatus();
+    draw();
+}

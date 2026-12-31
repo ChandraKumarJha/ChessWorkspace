@@ -1,2 +1,3 @@
 # Dependencies & build output
 node_modules/
+.env
