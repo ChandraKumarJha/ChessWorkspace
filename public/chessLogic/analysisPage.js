@@ -104,6 +104,7 @@ async function show() {
     const mine = ++version;
     selected = null;
     draw();
+    renderMoves();
     const played = sans.slice(0, ply).join(' ');
     const opening = start.standard && OPENINGS.filter(([, text]) => `${played} `.startsWith(`${text} `))
         .sort((a, b) => b[1].length - a[1].length)[0];
@@ -147,14 +148,81 @@ function choose(id) {
     draw();
 }
 
-// click two squares, or drag from one to the other
+// click two squares, or drag a piece to where it should go
+let drag = null;
+
 boardElement.addEventListener('pointerdown', e => {
     const square = e.target.closest('.square');
-    if (square) choose(square.id);
+    if (!square || drag || e.button !== 0) return;
+    e.preventDefault();
+    choose(square.id);
+    if (selected !== square.id) return;
+
+    const piece = square.querySelector('.piece');
+    const { width, height } = piece.getBoundingClientRect();
+    piece.setPointerCapture(e.pointerId);
+    drag = { piece, from: square.id, id: e.pointerId, x: e.clientX, y: e.clientY, width, height, moved: false };
 });
-boardElement.addEventListener('pointerup', e => {
-    const square = document.elementFromPoint(e.clientX, e.clientY)?.closest('.square');
-    if (selected && square && square.id !== selected) choose(square.id);
+
+boardElement.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.moved) {
+        if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8) return;
+        drag.moved = true;
+        drag.piece.style.width = `${drag.width}px`;
+        drag.piece.style.height = `${drag.height}px`;
+        drag.piece.classList.add('dragging');
+    }
+    drag.piece.style.left = `${e.clientX}px`;
+    drag.piece.style.top = `${e.clientY}px`;
+});
+
+function endDrag(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const { from, moved } = drag;
+    drag = null;
+    if (!moved) return;
+
+    const to = document.elementFromPoint(e.clientX, e.clientY)?.closest('.square')?.id;
+    if (e.type === 'pointerup' && to && getLegalMoves(positions[ply].board, from).includes(to)) {
+        draw(); // puts the piece back while a promotion is chosen
+        play(from, to);
+    } else {
+        draw();
+    }
+}
+boardElement.addEventListener('pointerup', endDrag);
+boardElement.addEventListener('pointercancel', endDrag);
+
+// click a move in the list to jump to it
+function renderMoves() {
+    const items = [];
+    const first = start.turn === 'black' ? 1 : 0;
+    sans.forEach((san, i) => {
+        const slot = i + first;
+        if (i === 0 || slot % 2 === 0) {
+            const item = document.createElement('li');
+            const number = document.createElement('span');
+            number.textContent = `${start.fullmove + Math.floor(slot / 2)}.`;
+            item.append(number);
+            if (i === 0 && first) item.append(document.createElement('span'));
+            items.push(item);
+        }
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = san;
+        button.classList.toggle('current', i === ply - 1);
+        button.addEventListener('click', () => step(i + 1 - ply));
+        items.at(-1).append(button);
+    });
+    $('moves').replaceChildren(...items);
+    $('moves').querySelector('.current')?.scrollIntoView({ block: 'nearest' });
+}
+
+document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'TEXTAREA') return;
+    if (e.key === 'ArrowLeft') step(-1);
+    if (e.key === 'ArrowRight') step(1);
 });
 
 const step = n => {

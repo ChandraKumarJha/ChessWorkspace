@@ -1,0 +1,48 @@
+body {
+    /* faint chessboard behind the card */
+    background: repeating-conic-gradient(#2d2a27 0 25%, #262421 0 50%) 0 0 / 120px 120px;
+}
+#root.card {
+    align-items: stretch;
+    padding: 32px;
+    background: #34312d;
+    border-top: 6px solid #769656;
+    border-radius: 16px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    width: min(100%, 520px);
+}
+.card header { text-align: center; }
+.card header img { width: 72px; height: 72px; }
+.card header p { color: #b9b4ac; margin-top: 4px; }
+.form { display: flex; flex-direction: column; gap: 8px; }
+.form label { font-size: 0.9rem; font-weight: 600; color: #d8d4cd; }
+.field {
+    width: 100%;
+    margin-bottom: 8px;
+    padding: 12px 14px;
+    font: inherit;
+    color: inherit;
+    background: #262421;
+    border: 1px solid #57524b;
+    border-radius: 8px;
+}
+.field:focus { outline: 3px solid #f6ea71; outline-offset: 1px; }
+.card button {
+    padding: 12px;
+    font: inherit;
+    font-weight: 600;
+    color: #fff;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    cursor: pointer;
+}
+.card .primary { background: #769656; }
+.card .primary:hover { background: #86a866; }
+.card .secondary, #logout { background: transparent; border-color: #6b665f; }
+.card .secondary:hover, #logout:hover { background: #45413c; }
+#message { min-height: 1.5em; text-align: center; color: #f6ea71; }
+.card footer { display: flex; justify-content: space-between; align-items: center; }
+.card footer a { color: #b7d495; font-weight: 600; text-decoration: none; }
+.card footer a:hover { text-decoration: underline; }
+#logout { padding: 8px 16px; }
+#logout[hidden], .form[hidden] { display: none; }

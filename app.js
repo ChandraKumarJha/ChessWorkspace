@@ -1,16 +1,31 @@
-const express = require('express');
+const express = require("express");
 const app = express();
-const path = require('path');
-const dotenv = require('dotenv');
+const path = require("path");
+const dotenv = require("dotenv");
+const mongoose = require("mongoose");
+const connectDB = require("./config/db.js");
+const { setupAccounts } = require('./accounts.js');
+const { update } = require("./glicko2.js");
+const Player = require("./models/playerModel.js");
+const Match = require("./models/matchModel.js");
+const { attachOnlinePlay } = require("./online.js");
+
 dotenv.config();
-const port = process.env.PORT || 3000;;
 
-app.use(express.static(path.join(__dirname, 'public')));
+const PORT = process.env.PORT;
 
-app.get('/', (req, res) => {
-    res.sendFile(__dirname, 'public', 'main.html')
-});
+app.use(express.json());
 
-app.listen(port, () => {
-    console.log(`App listening on port ${port}`);
+async function start() {
+    await connectDB();
+    const accounts = await setupAccounts(app);
+    app.use(express.static(path.join(__dirname, "public")));
+
+    const server = app.listen(PORT, () => console.log(`App listening on port ${PORT}`));
+    await attachOnlinePlay(server, accounts);
+}
+
+start().catch((err) => {
+    console.error(err);
+    process.exit(1);
 });

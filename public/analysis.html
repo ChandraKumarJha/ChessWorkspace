@@ -1,78 +1,77 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Analysis - Knight Attack</title>
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="stylesheet" href="./css/style.css" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="./css/style.css">
     <style>
-      #root > * {
-        width: var(--board-size);
-      }
-      .badge {
-        position: absolute;
-        top: 2px;
-        right: 2px;
-        z-index: 5;
-        width: 38%;
-        aspect-ratio: 1;
-        border-radius: 50%;
-        display: grid;
-        place-items: center;
-        color: #fff;
-        font-weight: 800;
-        font-size: calc(var(--board-size) / 45);
-        pointer-events: none;
-        box-shadow: 0 1px 4px #0008;
-      }
-      button {
-        padding: 8px 14px;
-        border: none;
-        border-radius: 6px;
-        background: #769656;
-        color: #fff;
-        font: inherit;
-        cursor: pointer;
-      }
-      textarea {
-        width: 100%;
-        font-family: monospace;
-        padding: 8px;
-      }
-      .eval-bar {
-        height: 12px;
-        background: #111;
-      }
-      .eval-bar div {
-        height: 100%;
-        background: #fff;
-      }
-      p {
-        white-space: pre-line;
-      }
+        body { align-items: flex-start; }
+#root {
+    --board-size: min(92vw, 72vh, 600px);
+    display: grid;
+    grid-template-columns: var(--board-size) minmax(280px, 360px);
+    align-items: start;
+    gap: 16px 24px;
+}
+header { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; }
+header a { color: #b7d495; text-decoration: none; font-weight: 600; }
+.left, aside { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.panel { background: #34312d; border-radius: 10px; padding: 14px 16px; }
+.panel:empty { display: none; }
+#opening { font-weight: 700; color: #f6ea71; }
+#comment, #summary { white-space: pre-line; line-height: 1.6; }
+.eval-bar { height: 14px; background: #111; border-radius: 7px; overflow: hidden; }
+.eval-bar div { width: 50%; height: 100%; background: #f1f1f1; transition: width 0.3s; }
+.controls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+button { padding: 10px; border: none; border-radius: 8px; background: #769656; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+button:hover:not(:disabled) { background: #86a866; }
+button:disabled { opacity: 0.5; cursor: wait; }
+#moves { list-style: none; max-height: 220px; overflow-y: auto; display: grid; grid-template-columns: auto 1fr 1fr; gap: 4px 8px; align-items: center; }
+#moves li { display: contents; }
+#moves button { background: transparent; text-align: left; padding: 4px 8px; }
+#moves button.current { background: #769656; }
+textarea { width: 100%; margin-bottom: 8px; padding: 8px; font-family: monospace; color: inherit; background: #262421; border: 1px solid #57524b; border-radius: 8px; }
+.square { cursor: grab; }
+.badge {
+    position: absolute; top: 2px; right: 2px; z-index: 5; width: 35%; aspect-ratio: 1;
+    border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 800;
+    font-size: calc(var(--board-size) / 45); pointer-events: none; box-shadow: 0 1px 4px #0008;
+}
+@media (max-width: 960px) {
+    #root { grid-template-columns: var(--board-size); }
+}
     </style>
-  </head>
-  <body>
+</head>
+<body>
     <main id="root">
-      <p><a href="play.html" style="color: inherit">Back to play</a></p>
-      <p id="opening"></p>
-      <div class="eval-bar"><div id="bar"></div></div>
-      <div class="board" id="board"></div>
-      <p id="comment" role="status"></p>
-      <div>
-        <button id="back">◀ Back</button> <button id="next">Next ▶</button>
-        <button id="flip">Flip</button> <button id="report">Game report</button>
-      </div>
-      <p id="summary"></p>
-      <textarea
-        id="input"
-        rows="4"
-        aria-label="FEN or PGN"
-        placeholder="Paste a FEN or PGN"
-      ></textarea>
-      <button id="load">Load</button>
+        <header>
+            <h1>Analysis</h1>
+        </header>
+        <section class="left">
+            <div class="eval-bar"><div id="bar"></div></div>
+            <div class="board" id="board"></div>
+            <div class="controls">
+                <button id="back">◀ Back</button>
+                <button id="next">Next ▶</button>
+                <button id="flip">Flip</button>
+                <button id="report">Game report</button>
+            </div>
+        </section>
+        <aside>
+            <div class="panel">
+                <p id="opening"></p>
+                <p id="comment" role="status"></p>
+            </div>
+            <ol id="moves" class="panel"></ol>
+            <p id="summary" class="panel"></p>
+            <div class="panel">
+                <textarea id="input" rows="4" aria-label="FEN or PGN" placeholder="Paste a FEN or PGN"></textarea>
+                <button id="load">Load</button>
+            </div>
+        </aside>
     </main>
-    <script type="module" src="/chessLogic/analysisPage.js"></script>
-  </body>
+    <script type="module" src="./chessLogic/analysisPage.js"></script>
+</body>
 </html>

@@ -146,3 +146,14 @@ li {
   gap: 10px;
   flex-direction: column;
 }
+.login {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  text-decoration: none;
+  color: var(--text);
+  font-weight: bold;
+  border-radius: 6px;
+  padding: 8px 16px;
+  background-image: linear-gradient(135deg, #469de5, #3a5bed);
+}
