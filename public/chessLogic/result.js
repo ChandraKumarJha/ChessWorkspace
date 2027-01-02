@@ -1,3 +1,5 @@
+import { newGame } from './save.js';
+
 export function showResult(title, message) {
     const overlay = document.createElement('div');
     overlay.className = 'promotion-overlay';
@@ -12,7 +14,7 @@ export function showResult(title, message) {
     const again = document.createElement('button');
     again.type = 'button';
     again.textContent = 'New game';
-    again.addEventListener('click', () => location.reload());
+    again.addEventListener('click', newGame);
 
     const close = document.createElement('button');
     close.type = 'button';

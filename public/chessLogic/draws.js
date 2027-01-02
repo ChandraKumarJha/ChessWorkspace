@@ -40,9 +40,9 @@ export function insufficientMaterial(board) {
     return others.every(p => p.type === 'bishop' && p.shade === others[0].shade);
 }
 
-export function createDrawTracker(board, turn) {
+export function createDrawTracker(board, turn, quiet = 0) {
     const seen = new Map([[positionKey(board, turn), 1]]);
-    let quietMoves = 0; // half-moves without a capture or pawn move
+    let quietMoves = quiet; // half-moves without a capture or pawn move
 
         // Call after every move. Returns the draw reason, or null
     function record(board, turn, movedType, captured) {

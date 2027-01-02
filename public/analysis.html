@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Analysis - Knight Attack</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="./css/style.css" />
+    <style>
+      #root > * {
+        width: var(--board-size);
+      }
+      .badge {
+        position: absolute;
+        top: 2px;
+        right: 2px;
+        z-index: 5;
+        width: 38%;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        color: #fff;
+        font-weight: 800;
+        font-size: calc(var(--board-size) / 45);
+        pointer-events: none;
+        box-shadow: 0 1px 4px #0008;
+      }
+      button {
+        padding: 8px 14px;
+        border: none;
+        border-radius: 6px;
+        background: #769656;
+        color: #fff;
+        font: inherit;
+        cursor: pointer;
+      }
+      textarea {
+        width: 100%;
+        font-family: monospace;
+        padding: 8px;
+      }
+      .eval-bar {
+        height: 12px;
+        background: #111;
+      }
+      .eval-bar div {
+        height: 100%;
+        background: #fff;
+      }
+      p {
+        white-space: pre-line;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="root">
+      <p><a href="play.html" style="color: inherit">Back to play</a></p>
+      <p id="opening"></p>
+      <div class="eval-bar"><div id="bar"></div></div>
+      <div class="board" id="board"></div>
+      <p id="comment" role="status"></p>
+      <div>
+        <button id="back">◀ Back</button> <button id="next">Next ▶</button>
+        <button id="flip">Flip</button> <button id="report">Game report</button>
+      </div>
+      <p id="summary"></p>
+      <textarea
+        id="input"
+        rows="4"
+        aria-label="FEN or PGN"
+        placeholder="Paste a FEN or PGN"
+      ></textarea>
+      <button id="load">Load</button>
+    </main>
+    <script type="module" src="/chessLogic/analysisPage.js"></script>
+  </body>
+</html>

@@ -6,16 +6,28 @@ import { createDrawTracker } from './draws.js';
 import { toNotation } from './notation.js';
 import { choosePromotion } from './picker.js';
 import { sounds } from '../sound.js';
-import { addCapture, resetCaptured } from './captured.js';
+import { addCapture, removeCapture } from './captured.js';
+
+import { createClock } from './clock.js';
+
+import { saveGame, loadGame, newGame } from './save.js';
+
+import { parseFEN, createLoadButton } from './load.js';
+
+import { createAnalysis } from './analysis.js';
 
 const VALUES = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 0 };
 
 export function startGame(root) {
-    let board = createBoard();
+    const saved = loadGame();
+    const start = saved?.fen ? parseFEN(saved.fen) : null;
+    let board = start?.board ?? createBoard();
+    const initial = { board, turn: start?.turn ?? 'white', quietMoves: start?.quietMoves ?? 0, fullmove: start?.fullmove ?? 1 };
+    let analysis;
     let selected = null;
     let lastMove = [];
     let drag = null;
-    let turn = 'white';
+    let turn = start?.turn ?? 'white';
     let drawReason = null;
     let gameOver = false;
     let autoFlip = false;
@@ -50,13 +62,14 @@ export function startGame(root) {
     flipLayout.append(flipButton, autoFlipButton)
     root.append(flipLayout);
 
-    const recordPosition = createDrawTracker(board, turn);
+    const recordPosition = createDrawTracker(board, turn, start?.quietMoves);
 
     const moveList = document.createElement('ol');
     moveList.className = 'move-list';
+    moveList.start = start?.fullmove ?? 1;
 
     function addToMoveList(text) {
-        if (turn === 'white') moveList.append(document.createElement('li'));
+        if (turn === 'white' || !moveList.lastElementChild) moveList.append(document.createElement('li'));
         const span = document.createElement('span');
         span.textContent = text;
         moveList.lastElementChild.append(span);
@@ -64,6 +77,9 @@ export function startGame(root) {
     }
 
     const history = [];
+    const moves = [];
+    let replaying = false;
+    const saveCurrent = () => saveGame({ fen: saved?.fen, moves, times: clock.getTimes() });
 
     function undo() {
         const previous = history.pop();
@@ -71,14 +87,19 @@ export function startGame(root) {
         ({ board, turn, lastMove, drawReason, gameOver } = previous);
         Object.assign(score, previous.score);
         previous.restoreDraws();
+        moves.pop();
+        if (previous.captured) removeCapture(previous.captured);
 
         moveList.lastElementChild.lastElementChild.remove();
         if (!moveList.lastElementChild.children.length) moveList.lastElementChild.remove();
 
         selected = null;
+        if (history.length) clock.start(turn);
+        else clock.stop();
         updateStatus();
         draw();
         if (autoFlip) faceCurrentPlayer();
+        saveCurrent();
     }
 
     const undoButton = document.createElement('button');
@@ -104,6 +125,8 @@ export function startGame(root) {
     }
 
     function updateStatus() {
+        analysis?.update();
+        timeSelect.disabled = history.length > 0 || gameOver;
         undoButton.disabled = history.length === 0;
         const status = getStatus(board, turn);
         const winner = turn === 'white' ? 'black' : 'white';
@@ -118,7 +141,31 @@ export function startGame(root) {
         document.getElementById('turn').textContent = drawReason ? `draw: ${drawReason}` : messages[status];
     }
 
+    const timeSelect = document.getElementById('time-limit');
+    timeSelect.value = localStorage.getItem('timeLimit') || '10';
+    const clock = createClock(Number(timeSelect.value), endOnTime);
+    timeSelect.addEventListener('change', () => {
+        localStorage.setItem('timeLimit', timeSelect.value);
+        clock.setTime(Number(timeSelect.value));
+    });
+
+    function endOnTime(loser) {
+        const winner = loser === 'white' ? 'Black' : 'White';
+        gameOver = true;
+        selected = null;
+        drag = null;
+        history.length = 0;
+        undoButton.disabled = true;
+        document.getElementById('turn').textContent = `time out, ${winner} wins`;
+        draw();
+        sounds.gameEnd();
+        showResult('Time out', `${winner} wins`);
+        saveCurrent();
+    }
+
     function finishMove(from, to, promoteTo) {
+        if (gameOver) return; // time may run out while choosing a promotion
+        moves.push([from, to, promoteTo]);
         history.push({
             board, turn, lastMove, drawReason, gameOver,
             score: { ...score },
@@ -128,6 +175,7 @@ export function startGame(root) {
         const movedType = pieceOn(from).type;
         const result = applyMove(board, from, to, promoteTo);
         board = result.board;
+        history.at(-1).captured = result.captured;
         if (result.captured) score[turn] += VALUES[result.captured.type];
         if (result.captured) addCapture(result.captured);
         turn = turn === 'white' ? 'black' : 'white';
@@ -140,8 +188,11 @@ export function startGame(root) {
         if (status === 'stalemate') drawReason = 'Stalemate';
         else if (status !== 'checkmate') drawReason = drawResult;
         gameOver = status === 'checkmate' || drawReason !== null;
+        if (gameOver) clock.stop();
+        else if (!replaying) clock.start(turn);
         // after a successful move
-        if (status === 'checkmate') sounds.gameEnd();
+        if (replaying) { /* no sound */ }
+        else if (status === 'checkmate') sounds.gameEnd();
         else if (status === 'check') sounds.check();
         else if (result.captured) sounds.capture();
         else sounds.move();
@@ -149,6 +200,9 @@ export function startGame(root) {
         updateStatus();
         draw();
         if (autoFlip) faceCurrentPlayer();
+
+        if (replaying) return;
+        saveCurrent();
 
         if (status === 'checkmate') {
             const winner = turn === 'white' ? 'Black' : 'White';
@@ -230,6 +284,30 @@ export function startGame(root) {
     boardElement.addEventListener('pointercancel', finishDrag);
 
     root.append(moveList);
+    analysis = createAnalysis(root, () => ({ start: initial, moves }));
     updateStatus();
     draw();
+
+    const newButton = document.createElement('button');
+    newButton.type = 'button';
+    newButton.className = 'undo-button';
+    newButton.textContent = 'New game';
+    newButton.addEventListener('click', () => {
+        if (confirm('Discard this game and start a new one?')) newGame();
+    });
+    root.append(newButton);
+
+    // restore the saved game by replaying its moves
+    root.append(createLoadButton(() => Number(timeSelect.value)));
+
+    if (saved) {
+        replaying = true;
+        for (const move of saved.moves) finishMove(...move);
+        replaying = false;
+        clock.setTimes(saved.times);
+        if (saved.times.white === 0) endOnTime('white');
+        else if (saved.times.black === 0) endOnTime('black');
+        else if (!saved.paused && !gameOver && moves.length) clock.start(turn);
+    }
+    window.addEventListener('pagehide', saveCurrent);
 }

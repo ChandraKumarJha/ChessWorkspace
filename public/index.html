@@ -1,35 +1,127 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Home - Chess</title>
-    <link rel="stylesheet" href="./css/style.css">
-</head>
-<body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Home - Knight Attack</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Figtree:wght@400;600&display=swap"
+    />
+    <link rel="stylesheet" href="/css/main.css">
+    <link rel="shortcut icon" href="./favicon.svg" type="image/x-icon">
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="brand">
+        <a href="/" class="home">
+          <img src="/assets/logo/logo.png" alt="Knight Attack Logo" width="48" height="48" style="vertical-align: middle; margin-right:8px">
+          <span>
+            Knight Attack
+          </span>
+        </a>
+      </header>
 
-    <div class="game">
-        <div id="root">
-            <div class="status">
-                <div>Turn: <span id="turn"></span></div>
-                <div>White Points = 
-                    <span id="whitePoints" class="points"></span>
-                </div>
-                <div>Black Points = 
-                    <span id="blackPoints" class="points"></span>
-                </div>
-            </div>
-            <div class="player-layout">
-                <div class="player">White: <span id="black-score"></span>
-                    <span class="captured" id="black-captured"></span>
-                </div>
-                <div class="player">Black: <span id="white-score"></span>
-                    <span class="captured" id="white-captured"></span>
-                </div>
-            </div>
-        </div> 
+      <main>
+        <div class="hero">
+          <div>
+            <h1>Your move starts here</h1>
+            <p>Play chess with a friend on one screen. No setup.</p>
+            <li class="list">
+              <ul>
+                <a class="button" href="play.html">Play in person</a>
+              </ul>
+              <ul>
+                <a class="button" href="puzzles.html">Solve puzzles</a>
+              </ul>
+              <ul>
+                <a class="button" href="">Play Online</a>
+              </ul>
+            </li>
+          </div>
+          <div>
+            <div id="board" aria-label="Knight puzzle"></div>
+            <p id="message" role="status"></p>
+          </div>
+        </div>
+        
+        <section>
+          <h2>In the game</h2>
+          <ul>
+            <li>Castling, en passant and promotion</li>
+            <li>Checkmate and draw detection</li>
+            <li>Move list and undo</li>
+            <li>Board flipping, by hand or each turn</li>
+          </ul>
+        </section>
+
+        <section>
+          <h2>Coming later</h2>
+          <p>
+            Online multiplayer, lessons from basic to advanced.
+          </p>
+        </section>
+      </main>
+
+      <footer>
+        Made by
+        <a href="https://github.com/ChandraKumarJha/ChessWorkspace"
+          >Chandra Kumar Jha</a
+        >
+      </footer>
     </div>
-    
-    <script type="module" src="./index.js"></script>
-</body>
+
+    <script>
+      const board = document.getElementById("board");
+      const message = document.getElementById("message");
+      let knight, pawn, moves;
+
+      const canJump = (a, b) => {
+        const dr = Math.abs(Math.floor(a / 5) - Math.floor(b / 5));
+        const dc = Math.abs((a % 5) - (b % 5));
+        return dr * dc === 2;
+      };
+
+      for (let i = 0; i < 25; i++) {
+        const square = document.createElement("button");
+        square.type = "button";
+        square.addEventListener("click", () => {
+          if (pawn === null) return start();
+          if (!canJump(knight, i)) return;
+          knight = i;
+          moves++;
+          if (i === pawn) pawn = null;
+          draw();
+        });
+        board.append(square);
+      }
+
+      function draw() {
+        [...board.children].forEach((square, i) => {
+          square.textContent =
+            i === knight ? "♞\uFE0E" : i === pawn ? "♟\uFE0E" : "";
+          square.className =
+            (i % 2 ? "dark " : "") +
+            (pawn !== null && canJump(knight, i) ? "can" : "");
+          const what = i === knight ? "knight" : i === pawn ? "pawn" : "empty";
+          square.setAttribute(
+            "aria-label",
+            `Row ${Math.floor(i / 5) + 1}, column ${(i % 5) + 1}, ${what}`,
+          );
+        });
+        message.textContent =
+          pawn === null
+            ? `Captured in ${moves} moves. Tap the board to play again.`
+            : `Capture the pawn with your knight. Moves: ${moves}`;
+      }
+
+      function start() {
+        knight = 20;
+        pawn = 4;
+        moves = 0;
+        draw();
+      }
+      start();
+    </script>
+  </body>
 </html>

@@ -1,32 +1,28 @@
-const SYMBOLS = {
-  white: { pawn: '♙', knight: '♘', bishop: '♗', rook: '♖', queen: '♕' },
-  black: { pawn: '♟', knight: '♞', bishop: '♝', rook: '♜', queen: '♛' },
-};
 const ORDER = ['pawn', 'knight', 'bishop', 'rook', 'queen'];
 
 const captured = { white: [], black: [] }; // keyed by who did the capturing
+const capturer = piece => piece.color === 'white' ? 'black' : 'white';
 
 export function addCapture(piece) {
-  // piece = the piece that was taken, e.g. { type: 'knight', color: 'black' }
-  const by = piece.color === 'white' ? 'black' : 'white';
-  captured[by].push(piece);
-  render(by, piece.type);
+    captured[capturer(piece)].push(piece);
+    render(capturer(piece));
 }
 
-export function resetCaptured() {
-  for (const side of ['white', 'black']) {
-    captured[side] = [];
-    render(side);
-  }
+// Undo reverses the latest move, so drop that side's last capture
+export function removeCapture(piece) {
+    captured[capturer(piece)].pop();
+    render(capturer(piece));
 }
 
-function render(side, type) {
-  const sorted = [...captured[side]].sort(
-    (a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type)
-  );
-  const img = document.createElement('img');
-  img.src = `/assets/pieces/${side}/${type}.png`;
-  img.alt = type;
-  img.className = 'captured-image';
-  document.getElementById(`${side}-captured`).append(img);
+function render(side) {
+    const images = [...captured[side]]
+        .sort((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type))
+        .map(piece => {
+            const img = document.createElement('img');
+            img.src = `/assets/pieces/${piece.color}/${piece.type}.png`;
+            img.alt = `${piece.color} ${piece.type}`;
+            img.className = 'captured-image';
+            return img;
+        });
+    document.getElementById(`${side}-captured`).replaceChildren(...images);
 }
